@@ -3,6 +3,21 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useStore } from '../store/useStore';
 import { toolRegistry } from '../objects/toolRegistry';
+import { whiteboardRegistry } from '../objects/whiteboardRegistry';
+
+function syncToolStore(hoveredId, heldId) {
+  const hov = hoveredId ? toolRegistry.tools.get(hoveredId) : null;
+  const held = heldId ? toolRegistry.tools.get(heldId) : null;
+  useStore
+    .getState()
+    .setToolUIState(
+      hoveredId,
+      heldId,
+      hov ? hov.label : '',
+      held ? held.label : '',
+      held ? held.toolKind : ''
+    );
+}
 
 export function ToolHandController() {
   const { camera } = useThree();
@@ -11,11 +26,15 @@ export function ToolHandController() {
   const dotRef = useRef();
   const timerRef = useRef(0);
   const swayTimerRef = useRef(0);
+  const isDrawingRef = useRef(false);
+  const lastDrawPtRef = useRef(null);
 
   const rayOrigin = useMemo(() => new THREE.Vector3(), []);
   const rayDir = useMemo(() => new THREE.Vector3(), []);
   const handOffset = useMemo(() => new THREE.Vector3(0.30, -0.22, -0.46), []);
   const tmpPos = useMemo(() => new THREE.Vector3(), []);
+  const raycaster = useMemo(() => new THREE.Raycaster(), []);
+  const centerNdc = useMemo(() => new THREE.Vector2(0, 0), []);
 
   const heldTool = useMemo(() => {
     if (!heldToolId) return null;
@@ -23,6 +42,8 @@ export function ToolHandController() {
   }, [heldToolId]);
 
   useEffect(() => {
+    raycaster.far = 4.6;
+
     const onKeyDown = (e) => {
       const store = useStore.getState();
       if (store.viewMode !== 'firstPerson' || store.activeInteraction) return;
@@ -34,25 +55,65 @@ export function ToolHandController() {
           } else {
             toolRegistry.setHeld(null);
           }
-          store.setToolUIState(toolRegistry.hoveredId, toolRegistry.heldId);
+          lastDrawPtRef.current = null;
+          syncToolStore(toolRegistry.hoveredId, toolRegistry.heldId);
           return;
         }
 
         if (toolRegistry.hoveredId) {
           toolRegistry.setHeld(toolRegistry.hoveredId);
-          store.setToolUIState(toolRegistry.hoveredId, toolRegistry.heldId);
+          lastDrawPtRef.current = null;
+          syncToolStore(toolRegistry.hoveredId, toolRegistry.heldId);
+        }
+      }
+
+      if (e.code === 'KeyX' && toolRegistry.heldId) {
+        const held = toolRegistry.tools.get(toolRegistry.heldId);
+        if (held && (held.toolKind === 'marker' || held.toolKind === 'eraser')) {
+          whiteboardRegistry.clearAll();
         }
       }
 
       if (e.code === 'Escape' && toolRegistry.heldId) {
         toolRegistry.setHeld(null);
-        store.setToolUIState(toolRegistry.hoveredId, null);
+        lastDrawPtRef.current = null;
+        syncToolStore(toolRegistry.hoveredId, null);
       }
     };
 
+    const onMouseDown = (e) => {
+      if (e.button !== 0) return;
+      if (!toolRegistry.heldId) return;
+      const held = toolRegistry.tools.get(toolRegistry.heldId);
+      if (held && (held.toolKind === 'marker' || held.toolKind === 'eraser')) {
+        isDrawingRef.current = true;
+        lastDrawPtRef.current = null;
+      }
+    };
+
+    const onMouseUp = (e) => {
+      if (e.button === 0) {
+        isDrawingRef.current = false;
+        lastDrawPtRef.current = null;
+      }
+    };
+
+    const onBlur = () => {
+      isDrawingRef.current = false;
+      lastDrawPtRef.current = null;
+    };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+    window.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('mousedown', onMouseDown);
+      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [raycaster]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -71,8 +132,9 @@ export function ToolHandController() {
         swayTimerRef.current += dt;
         const bobY = Math.sin(swayTimerRef.current * 2.4) * 0.006;
         const bobX = Math.cos(swayTimerRef.current * 1.2) * 0.004;
+        const drawPush = isDrawingRef.current ? -0.05 : 0;
 
-        tmpPos.set(handOffset.x + bobX, handOffset.y + bobY, handOffset.z);
+        tmpPos.set(handOffset.x + bobX, handOffset.y + bobY, handOffset.z + drawPush);
         tmpPos.applyQuaternion(camera.quaternion).add(camera.position);
         handGroupRef.current.position.copy(tmpPos);
         handGroupRef.current.quaternion.copy(camera.quaternion);
@@ -83,7 +145,79 @@ export function ToolHandController() {
       }
     }
 
-    // 2. 10Hz analytical ray-pick against pegboard tools
+    // 2. Whiteboard live drawing / erasing while holding marker or duster & Left Click
+    if (
+      isDrawingRef.current &&
+      heldTool &&
+      (heldTool.toolKind === 'marker' || heldTool.toolKind === 'eraser') &&
+      whiteboardRegistry.boards.size > 0
+    ) {
+      raycaster.setFromCamera(centerNdc, camera);
+      let drewAny = false;
+      for (const board of whiteboardRegistry.boards.values()) {
+        if (!board.mesh) continue;
+        const hits = raycaster.intersectObject(board.mesh, false);
+        if (hits.length > 0 && hits[0].uv) {
+          drewAny = true;
+          const u = hits[0].uv.x;
+          const v = hits[0].uv.y;
+          const cx = u * board.canvas.width;
+          const cy = (1 - v) * board.canvas.height;
+          const ctx = board.ctx;
+
+          if (heldTool.toolKind === 'marker') {
+            ctx.save();
+            ctx.strokeStyle = heldTool.inkColor || '#1677FF';
+            ctx.fillStyle = heldTool.inkColor || '#1677FF';
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            const prev = lastDrawPtRef.current;
+            if (prev && prev.boardId === board.id) {
+              ctx.beginPath();
+              ctx.moveTo(prev.x, prev.y);
+              ctx.lineTo(cx, cy);
+              ctx.stroke();
+            } else {
+              ctx.beginPath();
+              ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          } else {
+            // Whiteboard Duster: wide smooth erase swipe
+            ctx.save();
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.strokeStyle = 'rgba(0,0,0,1)';
+            ctx.fillStyle = 'rgba(0,0,0,1)';
+            ctx.lineWidth = 52;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            const prev = lastDrawPtRef.current;
+            if (prev && prev.boardId === board.id) {
+              ctx.beginPath();
+              ctx.moveTo(prev.x, prev.y);
+              ctx.lineTo(cx, cy);
+              ctx.stroke();
+            } else {
+              ctx.beginPath();
+              ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+
+          board.texture.needsUpdate = true;
+          lastDrawPtRef.current = { boardId: board.id, x: cx, y: cy };
+          break;
+        }
+      }
+      if (!drewAny) {
+        lastDrawPtRef.current = null;
+      }
+    }
+
+    // 3. 10Hz analytical ray-pick against pegboard tools & board markers/duster
     timerRef.current += dt;
     if (timerRef.current >= 0.1) {
       timerRef.current = 0;
@@ -91,10 +225,10 @@ export function ToolHandController() {
       camera.getWorldDirection(rayDir);
       const hitId = toolRegistry.pickTool(rayOrigin, rayDir, 3.2);
       toolRegistry.hoveredId = hitId;
-      store.setToolUIState(hitId, toolRegistry.heldId);
+      syncToolStore(hitId, toolRegistry.heldId);
     }
 
-    // 3. Subtle highlight indicator on hovered pegboard tool
+    // 4. Subtle highlight indicator on hovered tool/marker/duster
     if (dotRef.current) {
       const hovered = toolRegistry.hoveredId
         ? toolRegistry.tools.get(toolRegistry.hoveredId)
@@ -109,16 +243,16 @@ export function ToolHandController() {
     }
   });
 
+  const handScale = heldTool?.handScale ?? 0.62;
+
   return (
     <>
-      {/* Subtle ring highlight on hovered pegboard tool */}
       <mesh ref={dotRef} visible={false}>
-        <ringGeometry args={[0.08, 0.105, 24]} />
+        <ringGeometry args={[0.06, 0.085, 24]} />
         <meshBasicMaterial color="#1677FF" transparent opacity={0.9} depthTest={false} />
       </mesh>
 
-      {/* First-person right-hand held tool */}
-      <group ref={handGroupRef} visible={false} scale={0.62}>
+      <group ref={handGroupRef} visible={false} scale={handScale}>
         {heldTool &&
           heldTool.parts.map((p) => (
             <mesh

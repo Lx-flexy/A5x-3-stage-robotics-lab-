@@ -16,6 +16,9 @@ class ToolRegistry {
     this.tools.set(id, {
       id,
       label: data.label || 'Workshop Tool',
+      toolKind: data.toolKind || 'tool',
+      inkColor: data.inkColor || null,
+      handScale: data.handScale ?? 0.62,
       worldPos: data.worldPos.clone(),
       radius: data.radius ?? 0.22,
       parts: data.parts || [],

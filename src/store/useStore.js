@@ -98,15 +98,30 @@ export const useStore = create((set, get) => ({
       return { hoveredDrawerId, hoveredDrawerOpen, hoveredDrawerLabel };
     }),
 
-  // Interactive Pegboard Tool Pickup HUD state
+  // Interactive Pegboard Tool / Marker / Duster Pickup HUD state
   hoveredToolId: null,
   heldToolId: null,
-  setToolUIState: (hoveredToolId, heldToolId) =>
+  hoveredToolLabel: '',
+  heldToolLabel: '',
+  heldToolKind: '',
+  setToolUIState: (
+    hoveredToolId,
+    heldToolId,
+    hoveredToolLabel = '',
+    heldToolLabel = '',
+    heldToolKind = ''
+  ) =>
     set((state) => {
-      if (state.hoveredToolId === hoveredToolId && state.heldToolId === heldToolId) {
+      if (
+        state.hoveredToolId === hoveredToolId &&
+        state.heldToolId === heldToolId &&
+        state.hoveredToolLabel === hoveredToolLabel &&
+        state.heldToolLabel === heldToolLabel &&
+        state.heldToolKind === heldToolKind
+      ) {
         return state;
       }
-      return { hoveredToolId, heldToolId };
+      return { hoveredToolId, heldToolId, hoveredToolLabel, heldToolLabel, heldToolKind };
     }),
 
   // Interactive Chair Grab / Move / Sit / Reset HUD state

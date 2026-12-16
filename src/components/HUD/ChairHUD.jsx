@@ -10,6 +10,9 @@ export function ChairHUD() {
   const seatedChairId = useStore((s) => s.seatedChairId);
   const hoveredToolId = useStore((s) => s.hoveredToolId);
   const heldToolId = useStore((s) => s.heldToolId);
+  const hoveredToolLabel = useStore((s) => s.hoveredToolLabel);
+  const heldToolLabel = useStore((s) => s.heldToolLabel);
+  const heldToolKind = useStore((s) => s.heldToolKind);
   const hoveredDrawerId = useStore((s) => s.hoveredDrawerId);
   const hoveredDrawerOpen = useStore((s) => s.hoveredDrawerOpen);
   const hoveredDrawerLabel = useStore((s) => s.hoveredDrawerLabel);
@@ -90,18 +93,36 @@ export function ChairHUD() {
               <>
                 <Wrench className="w-3.5 h-3.5 text-[#1677FF]" />
                 <span>
-                  Pegboard Tool · Press{' '}
+                  <strong>{hoveredToolLabel || 'Workshop Tool'}</strong> · Press{' '}
                   <kbd className="px-1.5 py-0.5 rounded bg-[#E2E8F0] font-semibold">F</kbd> to{' '}
-                  {heldToolId ? 'Swap Tool' : 'Pick Up'}
+                  {heldToolId ? 'Swap' : 'Pick Up'}
                 </span>
               </>
             ) : heldToolId ? (
               <>
                 <Wrench className="w-3.5 h-3.5 text-[#1677FF]" />
-                <span>
-                  <strong>Holding Tool in Hand</strong> · Press{' '}
-                  <kbd className="px-1.5 py-0.5 rounded bg-[#E2E8F0] font-semibold">F</kbd> to Put Back
-                </span>
+                {heldToolKind === 'marker' ? (
+                  <span>
+                    <strong>{heldToolLabel}</strong> · Hold{' '}
+                    <kbd className="px-1.5 py-0.5 rounded bg-[#E2E8F0] font-semibold">Left Click</kbd>{' '}
+                    on Board to Write ·{' '}
+                    <kbd className="px-1.5 py-0.5 rounded bg-[#E2E8F0] font-semibold">X</kbd> Clear ·{' '}
+                    <kbd className="px-1.5 py-0.5 rounded bg-[#E2E8F0] font-semibold">F</kbd> Put Back
+                  </span>
+                ) : heldToolKind === 'eraser' ? (
+                  <span>
+                    <strong>{heldToolLabel}</strong> · Hold{' '}
+                    <kbd className="px-1.5 py-0.5 rounded bg-[#E2E8F0] font-semibold">Left Click</kbd>{' '}
+                    on Board to Erase ·{' '}
+                    <kbd className="px-1.5 py-0.5 rounded bg-[#E2E8F0] font-semibold">X</kbd> Clear All ·{' '}
+                    <kbd className="px-1.5 py-0.5 rounded bg-[#E2E8F0] font-semibold">F</kbd> Put Back
+                  </span>
+                ) : (
+                  <span>
+                    <strong>Holding {heldToolLabel || 'Tool'}</strong> · Press{' '}
+                    <kbd className="px-1.5 py-0.5 rounded bg-[#E2E8F0] font-semibold">F</kbd> to Put Back
+                  </span>
+                )}
               </>
             ) : seatedChairId ? (
               <>
