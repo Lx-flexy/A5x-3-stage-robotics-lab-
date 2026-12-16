@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { BetaBackWall } from './BetaBackWall';
 import { BetaLeftWall } from './BetaLeftWall';
 import { BetaRightWall } from './BetaRightWall';
@@ -77,20 +77,21 @@ function FloorPlant({ position }) {
 export const LabBeta = React.memo(function LabBeta() {
   return (
     <group name="lab-beta-content">
-      {/* 1. Feature Back Wall (Teaching Wall, Logo, Smart Display, Whiteboard, Desk, Shelving) */}
-      <BetaBackWall />
-
-      {/* 2. Left Wall (Hardware Zone + Electronics Zone + Soldering Wall) */}
-      <BetaLeftWall />
-
-      {/* 3. Right Wall (3D Printing Zone + Designing Area + Coding Area) */}
-      <BetaRightWall />
-
-      {/* 4. Student Seating (8 Tables, Exactly 44 Chairs with Arms, Wide Central Aisle) */}
-      <BetaSeating />
-
-      {/* 5. Exposed-Structure Ceiling & Polished Concrete Floor */}
-      <BetaCeiling />
+      <Suspense fallback={null}>
+        <BetaCeiling />
+      </Suspense>
+      <Suspense fallback={null}>
+        <BetaBackWall />
+      </Suspense>
+      <Suspense fallback={null}>
+        <BetaLeftWall />
+      </Suspense>
+      <Suspense fallback={null}>
+        <BetaRightWall />
+      </Suspense>
+      <Suspense fallback={null}>
+        <BetaSeating />
+      </Suspense>
 
       {/* 6. Accent Potted Floor Plants */}
       <FloorPlant position={[21.0, 0, 0.7]} />

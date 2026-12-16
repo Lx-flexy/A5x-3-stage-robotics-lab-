@@ -6,6 +6,88 @@ import { getWoodGrainTexture } from '../labs/Beta/betaTextures';
 import { toolRegistry } from './toolRegistry';
 
 const TOOL_BENCH_GLB_URL = '/models/tool_workbench.glb';
+const DRILL_GLB_URL = '/models/electric_drill.glb';
+const PLIER_GLB_URL = '/models/plier.glb';
+
+const DRILL_PART_NAMES = new Set([
+  'tool_1', 'tool_2', 'tool_3', 'tool_4', 'battery_1', 'battery_base_1',
+  'tool_5', 'tool_6', 'tool_7', 'tool_8',
+  'tool_9', 'tool_10', 'tool_11', 'tool_12', 'tool_13',
+]);
+
+const PLIER_PART_NAMES = new Set([
+  'tool_36', 'tool_37', 'tool_38', 'tool_39',
+  'tool_40', 'tool_41', 'tool_42', 'tool_43',
+  'tool_44', 'tool_45', 'tool_46', 'tool_47',
+  'tool_48', 'tool_49', 'tool_50', 'tool_51',
+]);
+
+const PLIER_VARIANTS = [
+  { color: '#2563EB', label: 'Blue Plier' },
+  { color: '#DC2626', label: 'Red Plier' },
+  { color: '#EAB308', label: 'Yellow Plier' },
+  { color: '#16A34A', label: 'Green Plier' },
+];
+
+function buildColoredPlierParts(plierScene, handleHex) {
+  plierScene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(plierScene);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+
+  const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+  const normScale = 0.25 / maxDim;
+  // Rotate -90deg around X so +Z jaws point UP (+Y) and -Z handles hang DOWN (-Y)
+  const xform = new THREE.Matrix4()
+    .makeRotationX(-Math.PI / 2)
+    .multiply(new THREE.Matrix4().makeScale(normScale, normScale, normScale))
+    .multiply(new THREE.Matrix4().makeTranslation(-center.x, -center.y, -center.z));
+
+  const handleCol = new THREE.Color(handleHex);
+  const steelCol = new THREE.Color('#CBD5E1');
+  const geos = [];
+
+  plierScene.traverse((obj) => {
+    if (!obj.isMesh || !obj.geometry) return;
+    const g = obj.geometry.clone();
+    const nonIndexed = g.index ? g.toNonIndexed() : g;
+    nonIndexed.applyMatrix4(obj.matrixWorld);
+    nonIndexed.applyMatrix4(xform);
+    if (!nonIndexed.attributes.normal) nonIndexed.computeVertexNormals();
+    for (const key of Object.keys(nonIndexed.attributes)) {
+      if (key !== 'position' && key !== 'normal' && key !== 'uv') {
+        nonIndexed.deleteAttribute(key);
+      }
+    }
+    const pos = nonIndexed.attributes.position;
+    if (!nonIndexed.attributes.uv && pos) {
+      nonIndexed.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2));
+    }
+
+    // Color lower handle region (y < 0.015) with handleHex, upper jaws with brushed steel
+    const colors = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const c = pos.getY(i) < 0.015 ? handleCol : steelCol;
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+    }
+    nonIndexed.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geos.push(nonIndexed);
+  });
+
+  if (!geos.length) return [];
+  const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+  if (!merged) return [];
+  const mat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.35,
+    metalness: 0.45,
+  });
+  return [{ key: `plier-${handleHex}`, geometry: merged, material: mat }];
+}
 
 function enhanceMat(mat, woodTex) {
   const clonedMat = mat.clone();
@@ -114,7 +196,55 @@ function AlphaToolWorkbenchInner({
   scale = [1.02, 1.08, 0.95],
 }) {
   const gltf = useGLTF(TOOL_BENCH_GLB_URL);
+  const drillGltf = useGLTF(DRILL_GLB_URL);
+  const plierGltf = useGLTF(PLIER_GLB_URL);
   const benchRef = useRef();
+
+  const plierVariantsParts = useMemo(
+    () => PLIER_VARIANTS.map((v) => ({ ...v, parts: buildColoredPlierParts(plierGltf.scene, v.color) })),
+    [plierGltf]
+  );
+
+  const drillParts = useMemo(() => {
+    const dScene = drillGltf.scene;
+    dScene.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(dScene);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+
+    const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+    const normScale = 0.28 / maxDim;
+    // Rotate -90deg around Y so thin X faces pegboard and length Z lies horizontally along X
+    const xform = new THREE.Matrix4()
+      .makeRotationY(-Math.PI / 2)
+      .multiply(new THREE.Matrix4().makeScale(normScale, normScale, normScale))
+      .multiply(new THREE.Matrix4().makeTranslation(-center.x, -center.y, -center.z));
+
+    const entries = [];
+    dScene.traverse((obj) => {
+      if (!obj.isMesh || !obj.geometry || !obj.material) return;
+      const g = obj.geometry.clone();
+      const nonIndexed = g.index ? g.toNonIndexed() : g;
+      nonIndexed.applyMatrix4(obj.matrixWorld);
+      nonIndexed.applyMatrix4(xform);
+      if (!nonIndexed.attributes.normal) nonIndexed.computeVertexNormals();
+      for (const key of Object.keys(nonIndexed.attributes)) {
+        if (key !== 'position' && key !== 'normal' && key !== 'uv') {
+          nonIndexed.deleteAttribute(key);
+        }
+      }
+      if (!nonIndexed.attributes.uv) {
+        const cnt = nonIndexed.attributes.position.count;
+        nonIndexed.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(cnt * 2), 2));
+      }
+      const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+      entries.push({ geo: nonIndexed, mat });
+    });
+
+    return mergeByMat(entries);
+  }, [drillGltf]);
 
   const { staticParts, tools } = useMemo(() => {
     const woodTex = getWoodGrainTexture();
@@ -197,6 +327,7 @@ function AlphaToolWorkbenchInner({
 
     const toolList = [];
     let toolIdx = 0;
+    let plierIdx = 0;
     clusters.forEach((items) => {
       const cBox = new THREE.Box3();
       items.forEach((it) => cBox.union(it.box));
@@ -205,20 +336,37 @@ function AlphaToolWorkbenchInner({
       const size = new THREE.Vector3();
       cBox.getSize(size);
 
-      // Re-center geometries at (0, 0, 0) so holding in hand is perfectly centered
-      const centeredEntries = items.map((it) => {
-        const cg = it.geo.clone();
-        cg.translate(-center.x, -center.y, -center.z);
-        it.geo.dispose();
-        return { geo: cg, mat: it.mat };
-      });
+      const isDrill = items.some((it) => DRILL_PART_NAMES.has(it.name));
+      const isPlier = !isDrill && items.some((it) => PLIER_PART_NAMES.has(it.name));
 
-      const parts = mergeByMat(centeredEntries);
-      const radius = Math.max(0.16, Math.min(0.32, Math.max(size.x, size.y) * 0.58));
+      let parts;
+      let label = 'Pegboard Tool';
+      if (isDrill && drillParts.length > 0) {
+        items.forEach((it) => it.geo.dispose());
+        parts = drillParts;
+        label = 'Cordless Electric Drill';
+      } else if (isPlier && plierVariantsParts.length > 0) {
+        items.forEach((it) => it.geo.dispose());
+        const variant = plierVariantsParts[plierIdx % plierVariantsParts.length];
+        plierIdx++;
+        parts = variant.parts;
+        label = variant.label;
+      } else {
+        // Re-center geometries at (0, 0, 0) so holding in hand is perfectly centered
+        const centeredEntries = items.map((it) => {
+          const cg = it.geo.clone();
+          cg.translate(-center.x, -center.y, -center.z);
+          it.geo.dispose();
+          return { geo: cg, mat: it.mat };
+        });
+        parts = mergeByMat(centeredEntries);
+      }
+
+      const radius = Math.max(0.14, Math.min(0.32, Math.max(size.x, size.y) * 0.58));
 
       toolList.push({
         id: `alpha-peg-tool-${toolIdx++}`,
-        label: 'Pegboard Tool',
+        label,
         center: [center.x, center.y, center.z],
         radius,
         parts,
@@ -229,7 +377,7 @@ function AlphaToolWorkbenchInner({
       staticParts: mergeByMat(staticEntries),
       tools: toolList,
     };
-  }, [gltf]);
+  }, [gltf, drillParts, plierVariantsParts]);
 
   return (
     <group ref={benchRef} position={position} rotation={rotation} scale={scale} name="alpha-tool-workbench-glb">
@@ -259,3 +407,5 @@ export const AlphaToolWorkbenchGLB = React.memo(function AlphaToolWorkbenchGLB(p
 });
 
 useGLTF.preload(TOOL_BENCH_GLB_URL);
+useGLTF.preload(DRILL_GLB_URL);
+useGLTF.preload(PLIER_GLB_URL);
