@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
+import { ErgonomicChair } from '../../objects/ErgonomicChair';
 import {
   getBetaLogoTexture,
   getBetaFeaturePanelTexture,
@@ -167,33 +168,8 @@ export function BetaBackWall() {
           </mesh>
         </group>
 
-        {/* Black Mesh Chair */}
-        <group position={[0, 0, -0.6]}>
-          <mesh position={[0, 0.44, 0]} castShadow>
-            <boxGeometry args={[0.52, 0.06, 0.5]} />
-            <meshStandardMaterial color="#1A202C" roughness={0.8} />
-          </mesh>
-          <mesh position={[0, 0.80, 0.24]} rotation={[-0.06, 0, 0]} castShadow>
-            <boxGeometry args={[0.48, 0.58, 0.04]} />
-            <meshStandardMaterial color="#1A202C" roughness={0.8} />
-          </mesh>
-          {/* Headrest */}
-          <mesh position={[0, 1.14, 0.24]}>
-            <boxGeometry args={[0.26, 0.14, 0.04]} />
-            <meshStandardMaterial color="#1A202C" roughness={0.8} />
-          </mesh>
-          <mesh position={[0, 0.22, 0]}>
-            <cylinderGeometry args={[0.03, 0.26, 0.44, 8]} />
-            <primitive object={blackMetalMaterial} />
-          </mesh>
-          {/* Armrests */}
-          {[-0.28, 0.28].map((ax, i) => (
-            <mesh key={`arm-${i}`} position={[ax, 0.64, 0.05]}>
-              <boxGeometry args={[0.05, 0.3, 0.26]} />
-              <primitive object={blackMetalMaterial} />
-            </mesh>
-          ))}
-        </group>
+        {/* Unified Ergonomic Black Mesh Chair */}
+        <ErgonomicChair position={[0, 0, -0.6]} rotation={[0, Math.PI, 0]} />
 
         {/* Pen holder */}
         <mesh position={[-0.6, 0.78, 0.1]} castShadow>

@@ -74,7 +74,7 @@ function FloorPlant({ position }) {
  * 5. Ceiling & Floor: Exposed-structure ceiling (lighter grey, black track rails, spotlight cans,
  *    white linear LEDs, AC cassette, blue cove perimeter), warm grey polished concrete floor.
  */
-export function LabBeta() {
+export const LabBeta = React.memo(function LabBeta() {
   return (
     <group name="lab-beta-content">
       {/* 1. Feature Back Wall (Teaching Wall, Logo, Smart Display, Whiteboard, Desk, Shelving) */}
@@ -99,4 +99,4 @@ export function LabBeta() {
       <FloorPlant position={[31.0, 0, 11.2]} />
     </group>
   );
-}
+});

@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { Beta3DPrintingZone } from './Beta3DPrintingZone';
+import { ErgonomicChair } from '../../objects/ErgonomicChair';
 import {
   getBetaWallSignTexture,
   getBetaLogoTexture,
@@ -252,37 +253,9 @@ export function BetaRightWall() {
         </group>
       </group>
 
-      {/* Premium ergonomic mesh chairs with headrests for both PCs */}
+      {/* Unified Ergonomic Black Mesh Chairs for both PCs */}
       {[8.75, 10.75].map((cz, ci) => (
-        <group key={`rchair-${ci}`} position={[labX - 1.2, 0, cz]} rotation={[0, Math.PI / 2, 0]}>
-          <mesh position={[0, 0.05, 0]}>
-            <cylinderGeometry args={[0.28, 0.28, 0.04, 5]} />
-            <primitive object={blackMetalMaterial} />
-          </mesh>
-          <mesh position={[0, 0.24, 0]}>
-            <cylinderGeometry args={[0.03, 0.03, 0.34, 8]} />
-            <meshStandardMaterial color="#94A3B8" metalness={0.9} roughness={0.2} />
-          </mesh>
-          <mesh position={[0, 0.45, 0]} castShadow>
-            <boxGeometry args={[0.52, 0.07, 0.5]} />
-            <meshStandardMaterial color="#1A202C" roughness={0.8} />
-          </mesh>
-          <mesh position={[0, 0.80, -0.24]} rotation={[0.08, 0, 0]} castShadow>
-            <boxGeometry args={[0.48, 0.58, 0.04]} />
-            <meshStandardMaterial color="#1A202C" roughness={0.8} />
-          </mesh>
-          {/* Headrest */}
-          <mesh position={[0, 1.14, -0.24]}>
-            <boxGeometry args={[0.26, 0.14, 0.04]} />
-            <meshStandardMaterial color="#1A202C" roughness={0.8} />
-          </mesh>
-          {[-0.28, 0.28].map((ax, ai) => (
-            <mesh key={`carm-${ai}`} position={[ax, 0.64, -0.06]}>
-              <boxGeometry args={[0.05, 0.26, 0.24]} />
-              <primitive object={blackMetalMaterial} />
-            </mesh>
-          ))}
-        </group>
+        <ErgonomicChair key={`rchair-${ci}`} position={[labX - 1.2, 0, cz]} rotation={[0, -Math.PI / 2, 0]} />
       ))}
 
       {/* Flanking shelves for coding area (left) */}

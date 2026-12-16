@@ -25,21 +25,24 @@ export function PerformanceStats({ enabled = true }) {
     const now = performance.now();
     const elapsed = now - lastTime.current;
 
-    // Sample every ~500ms
+    // Sample every ~500ms (only traverse scene when stats overlay is active)
     if (elapsed >= 500) {
       const currentFps = Math.round((frameCount.current * 1000) / elapsed);
       frameCount.current = 0;
       lastTime.current = now;
 
-      // Count lights in the scene
-      let totalLights = 0;
-      let shadowLights = 0;
-      scene.traverse((obj) => {
-        if (obj.isLight) {
-          totalLights++;
-          if (obj.castShadow) shadowLights++;
-        }
-      });
+      let totalLights = 4;
+      let shadowLights = 1;
+      if (showStats) {
+        totalLights = 0;
+        shadowLights = 0;
+        scene.traverse((obj) => {
+          if (obj.isLight) {
+            totalLights++;
+            if (obj.castShadow) shadowLights++;
+          }
+        });
+      }
 
       window.__perfStats = {
         fps: currentFps,

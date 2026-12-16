@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
-import { getCeilingGridTexture, getTileFloorTexture } from './alphaTextures';
+import { getCeilingGridTexture } from './alphaTextures';
 import { useStore } from '../../store/useStore';
+import { PolishedTileFloorGLB } from '../../objects/PolishedTileFloorGLB';
 
 /**
  * Lab Alpha Ceiling & Floor Architecture (Revision 5)
@@ -15,7 +16,6 @@ import { useStore } from '../../store/useStore';
 export function AlphaCeiling() {
   const showCeiling = useStore((state) => state.showCeiling);
   const ceilingGrid = useMemo(() => getCeilingGridTexture(), []);
-  const tileFloor = useMemo(() => getTileFloorTexture(), []);
 
   // Emissive white light bar material
   const lightBarMaterial = useMemo(
@@ -45,14 +45,7 @@ export function AlphaCeiling() {
       {/* =========================================================================
           1. POLISHED LIGHT-GREY TILE FLOOR (X: 0 to 16, Z: 0 to 12, Y: 0.002)
          ========================================================================= */}
-      <mesh position={[8.0, 0.002, 6.0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[16.0, 12.0]} />
-        <meshStandardMaterial
-          map={tileFloor}
-          roughness={0.32}
-          metalness={0.15}
-        />
-      </mesh>
+      <PolishedTileFloorGLB cx={8.0} cz={6.0} width={16.0} depth={12.0} y={-0.008} />
 
       {/* Soft natural fill light for Lab Alpha interior mood */}
       <pointLight position={[8.0, 3.1, 6.0]} intensity={0.65} color="#F8FAFC" distance={18} decay={1.5} />

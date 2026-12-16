@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useStore } from '../store/useStore';
 import { getDoorPrivacyBandTexture, getDoorLintelPlateTexture } from './doorTextures';
+import { getSharedWallPaintMaterial } from './wallPaintMaterial';
+import { SlidingDoorGLB } from '../objects/SlidingDoorGLB';
 
 /**
  * Universal AutoDoor Component — Revision 20
@@ -94,13 +96,8 @@ export function AutoDoor({
       metalness: 0.95,
     });
 
-    // 5. Light architectural grey lintel wall (#E2E8F0)
-    const lintelWall = new THREE.MeshStandardMaterial({
-      color: '#E2E8F0',
-      roughness: 0.75,
-      metalness: 0.05,
-      side: THREE.DoubleSide,
-    });
+    // 5. Light architectural grey lintel wall (Shared GLB Wall Paint PBR)
+    const lintelWall = getSharedWallPaintMaterial();
 
     // 6. Architectural navy fascia (#0B2A5B - never black)
     const navyFascia = new THREE.MeshStandardMaterial({
@@ -160,74 +157,44 @@ export function AutoDoor({
   const blueColor = useMemo(() => new THREE.Color('#1677FF'), []);
   const greenColor = useMemo(() => new THREE.Color('#10B981'), []);
 
-  // Frame animation loop
-  useFrame((state, delta) => {
-    // 1. Proximity Check using camera or player pos
-    const cameraPos = state.camera.position;
-    const [doorX, , doorZ] = position;
+  // Frame animation loop (reads doorStates from store without writing or allocating)
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const shouldOpen = Boolean(useStore.getState().doorStates[id]);
 
-    let inTrigger = false;
-    if (axis === 'x') {
-      // Wall runs along Z. Opening along Z in [doorZ - 1.5, doorZ + 1.5].
-      // Depth along X is 1.25m on each side: X in [doorX - 1.25, doorX + 1.25].
-      const dx = Math.abs(cameraPos.x - doorX);
-      const dz = Math.abs(cameraPos.z - doorZ);
-      inTrigger = dx <= 1.8 && dz <= 2.2;
-    } else {
-      // Wall runs along X. Opening along X in [doorX - 1.5, doorX + 1.5].
-      const dx = Math.abs(cameraPos.x - doorX);
-      const dz = Math.abs(cameraPos.z - doorZ);
-      inTrigger = dx <= 2.2 && dz <= 1.8;
-    }
-
-    // Also support store or manual dev overrides
-    const storeDoorStates = useStore.getState().doorStates;
-    const shouldOpen = inTrigger || Boolean(storeDoorStates[id]);
-
-    // Keep store synced without triggering rerenders if unchanged
-    if (storeDoorStates[id] !== shouldOpen) {
-      useStore.getState().setDoorOpen(id, shouldOpen);
-    }
-
-    // 2. Animate progress
+    // 1. Animate progress
     const anim = animRef.current;
     const targetProgress = shouldOpen ? 1.0 : 0.0;
-    const speed = shouldOpen ? 3.5 : 2.5;
-    anim.progress = THREE.MathUtils.damp(anim.progress, targetProgress, speed, delta);
+    const speed = shouldOpen ? 6.0 : 4.5;
+    anim.progress = THREE.MathUtils.damp(anim.progress, targetProgress, speed, dt);
 
-    if (anim.progress < 0.01) {
+    if (anim.progress < 0.005) {
       anim.progress = 0;
       anim.state = 'CLOSED';
-    } else if (anim.progress > 0.99) {
+    } else if (anim.progress > 0.995) {
       anim.progress = 1;
       anim.state = 'OPEN';
     } else {
       anim.state = shouldOpen ? 'OPENING' : 'CLOSING';
     }
 
-    // 3. Move door leaves
-    // Closed offsets: left = -leafWidth/2 (-0.75m), right = +leafWidth/2 (+0.75m)
-    // Fully open: slide outwards by (leafWidth - 0.1) = 1.4m so opening is 100% clear (3.0m clear)
-    const slideOffset = anim.progress * 1.35;
-    const leftPos = -leafWidth / 2 - slideOffset;
-    const rightPos = leafWidth / 2 + slideOffset;
-
+    // 2. Move GLB door leaves (closed = 0, open = +-1.12 in GLB local space)
+    const slideOffset = anim.progress * 1.12;
     if (leftLeafRef.current) {
-      leftLeafRef.current.position.x = leftPos;
+      leftLeafRef.current.position.x = -slideOffset;
     }
     if (rightLeafRef.current) {
-      rightLeafRef.current.position.x = rightPos;
+      rightLeafRef.current.position.x = slideOffset;
     }
 
-    // 4. Dynamic LED Lerp (Blue -> Green on open)
+    // 3. Dynamic LED Lerp (Blue -> Green on open) with zero allocations
     if (thresholdLedRef.current) {
-      const curColor = blueColor.clone().lerp(greenColor, anim.progress);
-      thresholdLedRef.current.color.copy(curColor);
-      thresholdLedRef.current.emissive.copy(curColor);
+      thresholdLedRef.current.color.copy(blueColor).lerp(greenColor, anim.progress);
+      thresholdLedRef.current.emissive.copy(thresholdLedRef.current.color);
     }
 
-    // 5. Sensor Pilot LED subtle blink / glow
-    anim.blinkTimer += delta;
+    // 4. Sensor Pilot LED subtle blink / glow
+    anim.blinkTimer += dt;
     if (sensorLedRef.current) {
       const blinkIntensity = anim.state === 'OPEN' || anim.state === 'OPENING' ? 3.5 : (Math.sin(anim.blinkTimer * 3) > 0 ? 2.5 : 0.8);
       sensorLedRef.current.emissiveIntensity = blinkIntensity;
@@ -307,143 +274,21 @@ export function AutoDoor({
       </group>
 
       {/* =========================================================================
-          2. PERIMETER BLACK STEEL FRAME (#1B1F27, 50mm Profile)
-          Visible from both sides around the entire 3.0 x 2.4 m opening.
+          2. GLB SLIDING DOOR (Frame, Dual Transparent Glass Leaves, Handles)
          ========================================================================= */}
-      <group name="door-perimeter-frame">
-        {/* Left Jamb */}
-        <mesh position={[-width / 2 + frameThickness / 2, height / 2, 0]} material={materials.blackSteel}>
-          <boxGeometry args={[frameThickness, height, frameDepth]} />
-        </mesh>
-        {/* Right Jamb */}
-        <mesh position={[width / 2 - frameThickness / 2, height / 2, 0]} material={materials.blackSteel}>
-          <boxGeometry args={[frameThickness, height, frameDepth]} />
-        </mesh>
-        {/* Header Beam */}
-        <mesh position={[0, height - frameThickness / 2, 0]} material={materials.blackSteel}>
-          <boxGeometry args={[width, frameThickness, frameDepth]} />
-        </mesh>
+      <SlidingDoorGLB
+        leftLeafRef={leftLeafRef}
+        rightLeafRef={rightLeafRef}
+        width={width}
+        height={height}
+        wallThickness={wallThickness}
+      />
 
-        {/* Floor Threshold with Dynamic LED Strip */}
-        <mesh position={[0, 0.004, 0]}>
-          <boxGeometry args={[width - 0.02, 0.008, 0.16]} />
-          <primitive ref={thresholdLedRef} object={materials.thresholdLed} />
-        </mesh>
-        {/* Threshold Steel Edge Trim */}
-        <mesh position={[0, 0.003, 0.09]} material={materials.blackSteel}>
-          <boxGeometry args={[width, 0.006, 0.02]} />
-        </mesh>
-        <mesh position={[0, 0.003, -0.09]} material={materials.blackSteel}>
-          <boxGeometry args={[width, 0.006, 0.02]} />
-        </mesh>
-      </group>
-
-      {/* =========================================================================
-          3. DUAL SLIDING GLASS DOOR LEAVES
-          Two 1.5 x 2.4 x 0.04m leaves sliding smoothly along X.
-          Opacity 0.22, #CFE3FF, DoubleSide, depthWrite: false, renderOrder: 5.
-         ========================================================================= */}
-      {/* 3A. LEFT LEAF */}
-      <group ref={leftLeafRef} position={[-leafWidth / 2, height / 2, 0.015]}>
-        {/* Sliding Glass Body */}
-        <mesh material={materials.glass} renderOrder={5}>
-          <boxGeometry args={[leafWidth - 0.01, leafHeight - 0.04, leafThickness]} />
-        </mesh>
-
-        {/* Frosted Privacy Band (Y in [1.0, 1.4m] -> local Y = -height/2 + 1.2 = 0) */}
-        <mesh position={[0, 0, 0]} material={materials.frostedBand} renderOrder={6}>
-          <planeGeometry args={[leafWidth - 0.01, 0.40]} />
-        </mesh>
-
-        {/* Opaque White Leading Edge Strip (Meeting edge at local X = +leafWidth/2) */}
-        <mesh position={[leafWidth / 2 - 0.008, 0, 0]} material={materials.whiteEdge}>
-          <boxGeometry args={[0.015, leafHeight - 0.04, leafThickness + 0.002]} />
-        </mesh>
-
-        {/* Black Bottom Guide Rail */}
-        <mesh position={[0, -leafHeight / 2 + 0.025, 0]} material={materials.blackSteel}>
-          <boxGeometry args={[leafWidth, 0.05, leafThickness + 0.01]} />
-        </mesh>
-
-        {/* Brushed Stainless Steel Pull Handle - Front Face (+Z) */}
-        <group position={[leafWidth / 2 - 0.15, 0, leafThickness / 2 + 0.035]}>
-          <mesh material={materials.stainlessSteel}>
-            <cylinderGeometry args={[0.012, 0.012, 1.2, 16]} />
-          </mesh>
-          {/* Top & Bottom Stanchions */}
-          <mesh position={[0, 0.52, -0.018]} rotation={[Math.PI / 2, 0, 0]} material={materials.stainlessSteel}>
-            <cylinderGeometry args={[0.008, 0.008, 0.036, 12]} />
-          </mesh>
-          <mesh position={[0, -0.52, -0.018]} rotation={[Math.PI / 2, 0, 0]} material={materials.stainlessSteel}>
-            <cylinderGeometry args={[0.008, 0.008, 0.036, 12]} />
-          </mesh>
-        </group>
-
-        {/* Brushed Stainless Steel Pull Handle - Back Face (-Z) */}
-        <group position={[leafWidth / 2 - 0.15, 0, -leafThickness / 2 - 0.035]}>
-          <mesh material={materials.stainlessSteel}>
-            <cylinderGeometry args={[0.012, 0.012, 1.2, 16]} />
-          </mesh>
-          {/* Top & Bottom Stanchions */}
-          <mesh position={[0, 0.52, 0.018]} rotation={[Math.PI / 2, 0, 0]} material={materials.stainlessSteel}>
-            <cylinderGeometry args={[0.008, 0.008, 0.036, 12]} />
-          </mesh>
-          <mesh position={[0, -0.52, 0.018]} rotation={[Math.PI / 2, 0, 0]} material={materials.stainlessSteel}>
-            <cylinderGeometry args={[0.008, 0.008, 0.036, 12]} />
-          </mesh>
-        </group>
-      </group>
-
-      {/* 3B. RIGHT LEAF */}
-      <group ref={rightLeafRef} position={[leafWidth / 2, height / 2, -0.015]}>
-        {/* Sliding Glass Body */}
-        <mesh material={materials.glass} renderOrder={5}>
-          <boxGeometry args={[leafWidth - 0.01, leafHeight - 0.04, leafThickness]} />
-        </mesh>
-
-        {/* Frosted Privacy Band (Y in [1.0, 1.4m] -> local Y = 0) */}
-        <mesh position={[0, 0, 0]} material={materials.frostedBand} renderOrder={6}>
-          <planeGeometry args={[leafWidth - 0.01, 0.40]} />
-        </mesh>
-
-        {/* Opaque White Leading Edge Strip (Meeting edge at local X = -leafWidth/2) */}
-        <mesh position={[-leafWidth / 2 + 0.008, 0, 0]} material={materials.whiteEdge}>
-          <boxGeometry args={[0.015, leafHeight - 0.04, leafThickness + 0.002]} />
-        </mesh>
-
-        {/* Black Bottom Guide Rail */}
-        <mesh position={[0, -leafHeight / 2 + 0.025, 0]} material={materials.blackSteel}>
-          <boxGeometry args={[leafWidth, 0.05, leafThickness + 0.01]} />
-        </mesh>
-
-        {/* Brushed Stainless Steel Pull Handle - Front Face (+Z) */}
-        <group position={[-leafWidth / 2 + 0.15, 0, leafThickness / 2 + 0.035]}>
-          <mesh material={materials.stainlessSteel}>
-            <cylinderGeometry args={[0.012, 0.012, 1.2, 16]} />
-          </mesh>
-          {/* Top & Bottom Stanchions */}
-          <mesh position={[0, 0.52, -0.018]} rotation={[Math.PI / 2, 0, 0]} material={materials.stainlessSteel}>
-            <cylinderGeometry args={[0.008, 0.008, 0.036, 12]} />
-          </mesh>
-          <mesh position={[0, -0.52, -0.018]} rotation={[Math.PI / 2, 0, 0]} material={materials.stainlessSteel}>
-            <cylinderGeometry args={[0.008, 0.008, 0.036, 12]} />
-          </mesh>
-        </group>
-
-        {/* Brushed Stainless Steel Pull Handle - Back Face (-Z) */}
-        <group position={[-leafWidth / 2 + 0.15, 0, -leafThickness / 2 - 0.035]}>
-          <mesh material={materials.stainlessSteel}>
-            <cylinderGeometry args={[0.012, 0.012, 1.2, 16]} />
-          </mesh>
-          {/* Top & Bottom Stanchions */}
-          <mesh position={[0, 0.52, 0.018]} rotation={[Math.PI / 2, 0, 0]} material={materials.stainlessSteel}>
-            <cylinderGeometry args={[0.008, 0.008, 0.036, 12]} />
-          </mesh>
-          <mesh position={[0, -0.52, 0.018]} rotation={[Math.PI / 2, 0, 0]} material={materials.stainlessSteel}>
-            <cylinderGeometry args={[0.008, 0.008, 0.036, 12]} />
-          </mesh>
-        </group>
-      </group>
+      {/* Floor Threshold Dynamic LED Strip */}
+      <mesh position={[0, 0.004, 0]}>
+        <boxGeometry args={[width - 0.14, 0.006, 0.12]} />
+        <primitive ref={thresholdLedRef} object={materials.thresholdLed} />
+      </mesh>
     </group>
   );
 }

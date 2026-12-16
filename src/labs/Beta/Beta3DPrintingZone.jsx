@@ -1,5 +1,7 @@
 import React, { useMemo, useRef, useEffect } from 'react';
 import * as THREE from 'three';
+import { AlphaBetaPrinterGLB } from '../../objects/AlphaBetaPrinterGLB';
+import { InstancedFilamentSpoolsGLB } from '../../objects/FilamentSpoolsGLB';
 import {
   getBetaLogoTexture,
   getBeta3DPrintingChamferSignTexture,
@@ -446,99 +448,13 @@ export function Beta3DPrintingZone() {
         ))}
 
         {/* ==============================================================
-            BAMBU LAB A1 3D PRINTER (Centered on Bench at Z = 0)
-            Dimensions: ~385 x 410 x 430 mm
+            METALLIC GLB 3D PRINTER (Centered on Bench at Z = 0)
            ============================================================== */}
-        <group position={[0.02, 0.91, -0.05]}>
-          {/* Main White Lower Body & Base */}
-          <mesh position={[0, 0.045, 0]} castShadow>
-            <boxGeometry args={[0.39, 0.09, 0.38]} />
-            <primitive object={whitePlasticMaterial} />
-          </mesh>
-          {/* Dark Charcoal PEI Heated Bed Plate (256x256mm) */}
-          <mesh position={[0, 0.095, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.27, 0.012, 0.27]} />
-            <meshStandardMaterial color="#262626" roughness={0.85} metalness={0.2} />
-          </mesh>
-          {/* Dual Black Vertical Z-Gantry Columns */}
-          <mesh position={[0.13, 0.26, -0.11]} castShadow>
-            <boxGeometry args={[0.045, 0.42, 0.045]} />
-            <primitive object={blackSteelMaterial} />
-          </mesh>
-          <mesh position={[-0.13, 0.26, -0.11]} castShadow>
-            <boxGeometry args={[0.045, 0.42, 0.045]} />
-            <primitive object={blackSteelMaterial} />
-          </mesh>
-          {/* Top Crossbeam */}
-          <mesh position={[0, 0.46, -0.11]} castShadow>
-            <boxGeometry args={[0.34, 0.035, 0.04]} />
-            <primitive object={blackSteelMaterial} />
-          </mesh>
-          {/* X-Axis Linear Rail */}
-          <mesh position={[0, 0.28, -0.08]} castShadow>
-            <boxGeometry args={[0.32, 0.035, 0.035]} />
-            <primitive object={brushedSteelMaterial} />
-          </mesh>
-
-          {/* Direct-Drive Print Head with Fan Shroud & Status LED */}
-          <group position={[0.02, 0.28, -0.02]}>
-            <mesh castShadow>
-              <boxGeometry args={[0.085, 0.085, 0.09]} />
-              <primitive object={whitePlasticMaterial} />
-            </mesh>
-            {/* Dark Fan Grill */}
-            <mesh position={[0, 0, 0.046]}>
-              <planeGeometry args={[0.065, 0.065]} />
-              <meshStandardMaterial color="#111827" roughness={0.5} />
-            </mesh>
-            {/* Brass Hotend Nozzle */}
-            <mesh position={[0, -0.05, 0]} castShadow>
-              <coneGeometry args={[0.008, 0.018, 8]} />
-              <meshStandardMaterial color="#D97706" metalness={0.85} roughness={0.25} />
-            </mesh>
-            {/* Status LED */}
-            <mesh position={[0.03, 0.03, 0.046]}>
-              <circleGeometry args={[0.006, 8]} />
-              <meshBasicMaterial color="#10B981" toneMapped={false} />
-            </mesh>
-          </group>
-
-          {/* Top Spool Holder Arm & Flexible PTFE Bowden Tube */}
-          <mesh position={[-0.14, 0.50, -0.11]} castShadow>
-            <boxGeometry args={[0.03, 0.08, 0.03]} />
-            <primitive object={blackSteelMaterial} />
-          </mesh>
-          {/* PTFE White Flexible Tube arching from top down to print head */}
-          <mesh position={[-0.04, 0.39, -0.06]} rotation={[0.4, 0.3, -0.6]}>
-            <cylinderGeometry args={[0.0035, 0.0035, 0.24, 8]} />
-            <meshStandardMaterial color="#FFFFFF" roughness={0.2} />
-          </mesh>
-
-          {/* PRINTED OBJECT ON BED: Glossy Blue Twisted Spiral Lattice Vase */}
-          <group position={[0, 0.10, 0]}>
-            <mesh castShadow>
-              <cylinderGeometry args={[0.065, 0.045, 0.16, 12, 8, true]} />
-              <primitive object={glossyBlueMaterial} />
-            </mesh>
-            {/* Wireframe lattice helix ribs */}
-            <mesh>
-              <cylinderGeometry args={[0.066, 0.046, 0.16, 12, 8, true]} />
-              <meshStandardMaterial color="#3B82F6" wireframe roughness={0.2} />
-            </mesh>
-          </group>
-
-          {/* Angled Touchscreen Console beside printer */}
-          <group position={[-0.23, 0.08, 0.12]} rotation={[0, 0.45, -0.2]}>
-            <mesh castShadow>
-              <boxGeometry args={[0.095, 0.075, 0.018]} />
-              <primitive object={blackSteelMaterial} />
-            </mesh>
-            <mesh position={[0, 0, 0.010]}>
-              <planeGeometry args={[0.085, 0.065]} />
-              <meshBasicMaterial map={screenTexture} toneMapped={false} />
-            </mesh>
-          </group>
-        </group>
+        <AlphaBetaPrinterGLB
+          position={[0.02, 0.905, -0.05]}
+          rotation={[0, Math.PI, 0]}
+          targetHeight={0.48}
+        />
 
         {/* BENCHTOP PROPS: Cutting Mat, Parts Organizer, Tools, Glue/IPA Bottles */}
         {/* Blue Self-Healing Cutting Mat */}
@@ -843,25 +759,9 @@ export function Beta3DPrintingZone() {
       ))}
 
       {/* ================================================================
-          6. INSTANCED SPOOL RENDERERS (30 Real Spools: Flanges, Hubs, Filament)
+          6. INSTANCED GLB SPOOL RENDERERS (30 Real Windowed Spools)
          ================================================================ */}
-      <instancedMesh
-        ref={spoolFlangeRef}
-        args={[flangeGeo, spoolFlangeMaterial, 60]}
-        castShadow
-      />
-      <instancedMesh
-        ref={spoolHubRef}
-        args={[hubGeo, blackSteelMaterial, 30]}
-        castShadow
-      />
-      <instancedMesh
-        ref={spoolFilamentRef}
-        args={[filamentGeo, null, 30]}
-        castShadow
-      >
-        <meshStandardMaterial roughness={0.45} metalness={0.08} />
-      </instancedMesh>
+      <InstancedFilamentSpoolsGLB spools={spoolData} />
     </group>
   );
 }

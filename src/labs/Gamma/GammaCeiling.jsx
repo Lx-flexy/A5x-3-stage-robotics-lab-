@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { useStore } from '../../store/useStore';
-import { getBetaFloorTexture } from '../Beta/betaTextures';
+import { PolishedTileFloorGLB } from '../../objects/PolishedTileFloorGLB';
 
 /**
  * Gamma Ceiling & Floor (Revision 17 - Dedicated Support for 12x12m Arena Bay)
@@ -16,7 +16,6 @@ import { getBetaFloorTexture } from '../Beta/betaTextures';
  */
 export function GammaCeiling({ isArena = false }) {
   const showCeiling = useStore((state) => state.showCeiling);
-  const floorTexture = useMemo(() => getBetaFloorTexture(), []);
 
   // Shared Materials
   const lightBarMaterial = useMemo(
@@ -62,16 +61,9 @@ export function GammaCeiling({ isArena = false }) {
   return (
     <group name={`gamma-ceiling-and-floor-${isArena ? 'arena' : 'main'}`}>
       {/* ================================================================
-          1. POLISHED GREY CONCRETE FLOOR WITH BLUE GUIDE LINES
+          1. POLISHED TILE FLOOR WITH BLUE GUIDE LINES
          ================================================================ */}
-      <mesh position={[cx, 0.003, 6.0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[width, 12.0]} />
-        <meshStandardMaterial
-          map={floorTexture}
-          roughness={0.32}
-          metalness={0.15}
-        />
-      </mesh>
+      <PolishedTileFloorGLB cx={cx} cz={6.0} width={width} depth={12.0} y={-0.0075} />
 
       {/* Emissive Blue Walkway Guide Lines on Floor */}
       {!isArena ? (

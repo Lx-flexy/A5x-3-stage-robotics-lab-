@@ -22,7 +22,7 @@ import { AlphaCeiling } from './AlphaCeiling';
  * 5. Ceiling & Lighting: Charcoal perforated acoustic ceiling grid, linear white LED
  *    light bars, perimeter blue LED cove, and central square ceiling AC unit.
  */
-export function LabAlpha() {
+export const LabAlpha = React.memo(function LabAlpha() {
   return (
     <group name="lab-alpha-content">
       {/* 1. Feature Back Wall (Teaching Wall, Logo, Whiteboard, Desk, Shelving) */}
@@ -41,4 +41,4 @@ export function LabAlpha() {
       <AlphaCeiling />
     </group>
   );
-}
+});

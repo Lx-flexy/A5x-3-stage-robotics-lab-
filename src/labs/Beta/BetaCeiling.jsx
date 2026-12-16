@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
-import { getBetaCeilingTexture, getBetaFloorTexture } from './betaTextures';
+import { getBetaCeilingTexture } from './betaTextures';
 import { useStore } from '../../store/useStore';
+import { PolishedTileFloorGLB } from '../../objects/PolishedTileFloorGLB';
 
 /**
  * Beta Ceiling & Floor — Revision 8
@@ -16,7 +17,6 @@ import { useStore } from '../../store/useStore';
 export function BetaCeiling() {
   const showCeiling = useStore((state) => state.showCeiling);
   const ceilingTexture = useMemo(() => getBetaCeilingTexture(), []);
-  const floorTexture = useMemo(() => getBetaFloorTexture(), []);
 
   const lightBarMaterial = useMemo(
     () => new THREE.MeshStandardMaterial({
@@ -46,15 +46,8 @@ export function BetaCeiling() {
 
   return (
     <group name="beta-ceiling-and-floor">
-      {/* 1. POLISHED CONCRETE FLOOR */}
-      <mesh position={[cx, 0.003, 6.0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[16.0, 12.0]} />
-        <meshStandardMaterial
-          map={floorTexture}
-          roughness={0.25}
-          metalness={0.12}
-        />
-      </mesh>
+      {/* 1. POLISHED TILE FLOOR */}
+      <PolishedTileFloorGLB cx={cx} cz={6.0} width={16.0} depth={12.0} y={-0.0075} />
 
       {/* Interior fill lights */}
       <pointLight position={[cx, 3.1, 6.0]} intensity={0.7} color="#F8FAFC" distance={18} decay={1.5} />

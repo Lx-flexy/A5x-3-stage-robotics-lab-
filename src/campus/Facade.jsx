@@ -7,6 +7,7 @@ import {
   getLetterBadgeTexture
 } from './exteriorTextures';
 import { getDoorPrivacyBandTexture } from './doorTextures';
+import { getSharedWallPaintMaterial } from './wallPaintMaterial';
 
 /**
  * High-Performance Architectural Facade (Revision 19)
@@ -15,11 +16,10 @@ import { getDoorPrivacyBandTexture } from './doorTextures';
  * column-supported entrance canopy (navy #0B2A5B underside, warm downlights, blue LED edge),
  * single-source lab fascia plates (>= 0.5m clear from door), zero overlaps, zero hanging wires.
  */
-export function Facade() {
-  const doorStates = useStore((state) => state.doorStates);
-
+export const Facade = React.memo(function Facade() {
   const doorLeftRef = useRef();
   const doorRightRef = useRef();
+  const wallPaintMat = useMemo(() => getSharedWallPaintMaterial(), []);
 
   // Shared Materials (Optimized, merged, no pure-black surfaces)
   const materials = useMemo(() => {
@@ -148,9 +148,9 @@ export function Facade() {
   const badgeBTex = useMemo(() => getLetterBadgeTexture('B'), []);
   const badgeGTex = useMemo(() => getLetterBadgeTexture('G'), []);
 
-  // Smooth sliding door animation in useFrame
+  // Smooth sliding door animation in useFrame (reads store non-reactively)
   useFrame((_, delta) => {
-    const isOpen = Boolean(doorStates['door-main-entrance']);
+    const isOpen = Boolean(useStore.getState().doorStates['door-main-entrance']);
     const targetLeft = isOpen ? -0.75 - 1.25 : -0.75;
     const targetRight = isOpen ? 0.75 + 1.25 : 0.75;
     const dampSpeed = 10;
@@ -220,12 +220,36 @@ export function Facade() {
         <boxGeometry args={[12.0, 1.0, 0.2]} />
       </mesh>
 
+      {/* Interior Wall Paint Faces for Front Wall (Z = 11.885, visible from inside all 3 labs) */}
+      <mesh position={[3.25, 0.5, -0.115]} rotation={[0, Math.PI, 0]} material={wallPaintMat}>
+        <planeGeometry args={[6.5, 1.0]} />
+      </mesh>
+      <mesh position={[12.75, 0.5, -0.115]} rotation={[0, Math.PI, 0]} material={wallPaintMat}>
+        <planeGeometry args={[6.5, 1.0]} />
+      </mesh>
+      <mesh position={[24.0, 0.5, -0.115]} rotation={[0, Math.PI, 0]} material={wallPaintMat}>
+        <planeGeometry args={[16.0, 1.0]} />
+      </mesh>
+      <mesh position={[40.0, 0.5, -0.115]} rotation={[0, Math.PI, 0]} material={wallPaintMat}>
+        <planeGeometry args={[16.0, 1.0]} />
+      </mesh>
+      <mesh position={[54.0, 0.5, -0.115]} rotation={[0, Math.PI, 0]} material={wallPaintMat}>
+        <planeGeometry args={[12.0, 1.0]} />
+      </mesh>
+      <mesh position={[30.0, 3.5, -0.115]} rotation={[0, Math.PI, 0]} material={wallPaintMat}>
+        <planeGeometry args={[60.0, 0.2]} />
+      </mesh>
+
       {/* Solid Pier Columns (Full height 0 to 4.4m, completely opaque) */}
       {pierColumns.map((col, idx) => (
         <group key={`pier-col-${idx}`} position={[col.x, 2.2, 0]}>
           {/* Main White Composite Core */}
           <mesh material={materials.upperWhitePanel}>
             <boxGeometry args={[col.w, 4.4, 0.22]} />
+          </mesh>
+          {/* Interior Wall Paint Face */}
+          <mesh position={[0, -0.4, -0.115]} rotation={[0, Math.PI, 0]} material={wallPaintMat}>
+            <planeGeometry args={[col.w, 3.6]} />
           </mesh>
           {/* Navy Vertical Accent Blade */}
           <mesh position={[0, 0, 0.12]} material={materials.navyAccent}>
@@ -596,4 +620,4 @@ export function Facade() {
       </mesh>
     </group>
   );
-}
+});

@@ -11,10 +11,10 @@ export function PlayerController({ isLocked, onLock, onUnlock }) {
   const { camera, gl } = useThree();
 
   const viewMode = useStore((state) => state.viewMode);
-  const playerPos = useStore((state) => state.playerPosition);
-  const playerRotation = useStore((state) => state.playerRotation);
+  const teleportNonce = useStore((state) => state.teleportNonce);
 
-  const posRef = useRef(new THREE.Vector3(playerPos[0], 1.65, playerPos[2]));
+  const initialPos = useStore.getState().playerPosition;
+  const posRef = useRef(new THREE.Vector3(initialPos[0], 1.65, initialPos[2]));
   const euler = useRef(new THREE.Euler(0, 0, 0, 'YXZ'));
   const pitchRef = useRef(0);
   const avatarRef = useRef();
@@ -26,8 +26,10 @@ export function PlayerController({ isLocked, onLock, onUnlock }) {
   const mouseSensitivity = 0.0020;
   const eyeHeight = 1.65;
 
+  // Only sync camera from store on explicit teleport/reset or viewMode switch (never during normal walking)
   useEffect(() => {
-    posRef.current.set(playerPos[0], eyeHeight, playerPos[2]);
+    const { playerPosition, playerRotation } = useStore.getState();
+    posRef.current.set(playerPosition[0], eyeHeight, playerPosition[2]);
     if (viewMode === 'firstPerson') {
       camera.position.copy(posRef.current);
       if (typeof playerRotation === 'number') {
@@ -36,7 +38,7 @@ export function PlayerController({ isLocked, onLock, onUnlock }) {
         camera.quaternion.setFromEuler(euler.current);
       }
     }
-  }, [playerPos[0], playerPos[2], viewMode, playerRotation]);
+  }, [teleportNonce, viewMode, camera]);
 
   // Dev Shortcut: Key C puts camera at local (8, 1.65, 11.2) facing back wall (-Z), FOV 70
   useEffect(() => {
@@ -50,8 +52,7 @@ export function PlayerController({ isLocked, onLock, onUnlock }) {
         camera.fov = 70;
         camera.updateProjectionMatrix();
 
-        useStore.getState().setPlayerPosition([x, y, z]);
-        useStore.getState().setPlayerRotation(yaw);
+        useStore.getState().syncPlayerPose(x, y, z, yaw);
         const loc = collisionSystem.detectLocation(x, z);
         useStore.getState().setActiveLabId(loc.labId);
         useStore.getState().setShowCeiling(true);
@@ -244,19 +245,22 @@ export function PlayerController({ isLocked, onLock, onUnlock }) {
     // 1. Check automated proximity sliding doors BEFORE moving so doors open ahead of player
     const currentX = posRef.current.x;
     const currentZ = posRef.current.z;
-    const doorStates = { ...useStore.getState().doorStates };
+    const storeState = useStore.getState();
+    let doorStates = storeState.doorStates;
 
-    CAMPUS_CONFIG.doors.forEach((door) => {
+    for (let i = 0; i < CAMPUS_CONFIG.doors.length; i++) {
+      const door = CAMPUS_CONFIG.doors[i];
       // Trigger radius of 4.2m ensures doors open with generous clearance
-      const dist = Math.hypot(currentX - door.position[0], currentZ - door.position[2]);
-      const shouldOpen = dist < 4.2;
+      const dxDoor = currentX - door.position[0];
+      const dzDoor = currentZ - door.position[2];
+      const shouldOpen = dxDoor * dxDoor + dzDoor * dzDoor < 17.64; // 4.2^2
 
       if (doorStates[door.id] !== shouldOpen) {
-        doorStates[door.id] = shouldOpen;
-        useStore.getState().setDoorOpen(door.id, shouldOpen);
+        storeState.setDoorOpen(door.id, shouldOpen);
+        doorStates = useStore.getState().doorStates;
         soundManager.playDoorSwoosh(shouldOpen);
       }
-    });
+    }
 
     // 2. Resolve collision with decoupled X and Z axis sliding
     const [finalX, finalZ] = collisionSystem.resolveMovement(
@@ -273,22 +277,21 @@ export function PlayerController({ isLocked, onLock, onUnlock }) {
 
     camera.position.set(finalX, eyeHeight, finalZ);
 
-    // 3. Throttle store sync and room/zone detection to 10 Hz (every 100ms)
+    // 3. Non-reactive store sync and throttled room/zone detection (10 Hz)
     syncTimer.current += dt;
     if (syncTimer.current >= 0.1) {
       syncTimer.current = 0;
 
-      useStore.getState().setPlayerPosition([finalX, eyeHeight, finalZ]);
-      useStore.getState().setPlayerRotation(euler.current.y);
+      storeState.syncPlayerPose(finalX, eyeHeight, finalZ, euler.current.y);
 
       const location = collisionSystem.detectLocation(finalX, finalZ);
       if (location.labId !== lastLabId.current) {
         lastLabId.current = location.labId;
-        useStore.getState().setActiveLabId(location.labId);
+        storeState.setActiveLabId(location.labId);
       }
       if (location.zoneId !== lastZoneId.current) {
         lastZoneId.current = location.zoneId;
-        useStore.getState().setActiveZoneId(location.zoneId);
+        storeState.setActiveZoneId(location.zoneId);
       }
     }
   });
@@ -296,7 +299,7 @@ export function PlayerController({ isLocked, onLock, onUnlock }) {
   return (
     <>
       {viewMode !== 'firstPerson' && (
-        <group ref={avatarRef} position={[playerPos[0], 0.9, playerPos[2]]}>
+        <group ref={avatarRef} position={[posRef.current.x, 0.9, posRef.current.z]}>
           <mesh>
             <cylinderGeometry args={[0.3, 0.3, 1.8, 12]} />
             <meshStandardMaterial

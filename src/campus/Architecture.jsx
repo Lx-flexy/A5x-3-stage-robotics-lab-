@@ -2,7 +2,6 @@ import React from 'react';
 import * as THREE from 'three';
 import { useCampusMaterials } from './Materials';
 import { CAMPUS_CONFIG } from '../data/config';
-import { useStore } from '../store/useStore';
 import { AutoDoor } from './AutoDoor';
 
 /**
@@ -10,9 +9,8 @@ import { AutoDoor } from './AutoDoor';
  * and Universal AutoDoors.
  * Revision 20: Pristine two-sided rendering and dual sliding glass leaves for all portals.
  */
-export function Architecture() {
+export const Architecture = React.memo(function Architecture() {
   const materials = useCampusMaterials();
-  const showCeiling = useStore((state) => state.showCeiling);
 
   const { labHeight, wallThickness } = CAMPUS_CONFIG.dimensions;
   const totalWidth = CAMPUS_CONFIG.totalWidth; // 60m
@@ -203,23 +201,6 @@ export function Architecture() {
         />
       </group>
 
-      {/* =========================================================================
-          5. CEILING GRID & RECESSED LED PANELS (Only rendered when showCeiling is true)
-         ========================================================================= */}
-      {showCeiling && (
-        <group position={[totalWidth / 2, labHeight, 6]}>
-          <mesh position={[0, 0.05, 0]}>
-            <boxGeometry args={[totalWidth, 0.1, 12]} />
-            <primitive object={materials.ceiling} />
-          </mesh>
-          {[-3.5, 0, 3.5].map((zOffset) => (
-            <mesh key={`ceiling-light-strip-${zOffset}`} position={[0, -0.01, zOffset]}>
-              <boxGeometry args={[totalWidth - 2, 0.02, 0.2]} />
-              <primitive object={materials.electricBlueGlow} />
-            </mesh>
-          ))}
-        </group>
-      )}
     </group>
   );
-}
+});

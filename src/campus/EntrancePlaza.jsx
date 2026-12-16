@@ -8,6 +8,7 @@ import {
   getWayfindingTotemTexture,
   getA5XFlagTexture
 } from './exteriorTextures';
+import { InstancedOutdoorTreesGLB } from '../objects/OutdoorTreeGLB';
 
 /**
  * High-Performance Entrance Plaza & Exterior Landscaping (Revision 18)
@@ -225,31 +226,16 @@ export function EntrancePlaza() {
          ========================================================================= */}
       {showDetailedProps && (
         <>
-          {/* 3.1 Six Architectural Trees */}
-          {treePositions.map(([tx, tz], i) => (
-            <group key={`tree-${i}`} position={[tx, 0, tz]}>
-              {/* Stone Tree Grate at Base */}
-              <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]} material={materials.curbStone}>
-                <ringGeometry args={[0.3, 0.8, 16]} />
-              </mesh>
-              {/* Trunk */}
-              <mesh position={[0, 1.4, 0]} material={materials.treeTrunk}>
-                <cylinderGeometry args={[0.12, 0.18, 2.8, 8]} />
-              </mesh>
-              {/* Lower Foliage Cluster */}
-              <mesh position={[0, 2.6, 0]} material={materials.foliageDark}>
-                <dodecahedronGeometry args={[1.1, 1]} />
-              </mesh>
-              {/* Mid Foliage Cluster */}
-              <mesh position={[0.2, 3.2, 0.1]} material={materials.foliageLight}>
-                <dodecahedronGeometry args={[0.9, 1]} />
-              </mesh>
-              {/* Top Foliage Cluster */}
-              <mesh position={[-0.1, 3.8, -0.1]} material={materials.foliageDark}>
-                <dodecahedronGeometry args={[0.7, 1]} />
-              </mesh>
-            </group>
-          ))}
+          {/* 3.1 Six Architectural Trees (Instanced GLB from tree_4k.glb) */}
+          <InstancedOutdoorTreesGLB
+            trees={treePositions.map(([tx, tz], i) => ({
+              x: tx,
+              y: 0.045,
+              z: tz,
+              rotY: i * 1.05,
+              scale: 0.88 + (i % 3) * 0.06,
+            }))}
+          />
 
           {/* 3.2 Facade Modern Stone Planters */}
           {planterPositions.map((px, i) => (

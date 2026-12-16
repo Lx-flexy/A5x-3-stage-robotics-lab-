@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { CAMPUS_CONFIG } from '../data/config';
+import { getSharedWallPaintMaterial } from './wallPaintMaterial';
 
 export function useCampusMaterials() {
   const materials = useMemo(() => {
@@ -12,13 +13,8 @@ export function useCampusMaterials() {
       side: THREE.DoubleSide
     });
 
-    // 2. Pure Interior Architectural Light Wall
-    const interiorWall = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#F3F6FA'),
-      roughness: 0.85,
-      metalness: 0.05,
-      side: THREE.DoubleSide
-    });
+    // 2. Pure Interior Architectural Light Wall (Shared GLB Wall Paint PBR)
+    const interiorWall = getSharedWallPaintMaterial();
 
     // 3. Dark Exterior / Perimeter Wall
     const exteriorWall = new THREE.MeshStandardMaterial({

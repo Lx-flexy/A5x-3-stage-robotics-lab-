@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
+import { ErgonomicChair } from '../../objects/ErgonomicChair';
 import {
   getGammaCodeEditorTexture,
   getGammaCuttingMatTexture,
@@ -198,28 +199,8 @@ export function GammaLeftWall() {
               </mesh>
             </group>
 
-            {/* Ergonomic Mesh Chair with Royal Blue Seat Cushion */}
-            <group position={[0.65, -0.76, 0]} rotation={[0, -Math.PI / 2, 0]}>
-              {/* Seat Cushion (Royal Blue) */}
-              <mesh position={[0, 0.48, 0]} castShadow>
-                <boxGeometry args={[0.48, 0.06, 0.46]} />
-                <meshStandardMaterial color="#1D4ED8" roughness={0.5} />
-              </mesh>
-              {/* Mesh Backrest */}
-              <mesh position={[0, 0.82, -0.21]} rotation={[-0.1, 0, 0]} castShadow>
-                <boxGeometry args={[0.46, 0.58, 0.035]} />
-                <primitive object={blackSteelMaterial} />
-              </mesh>
-              {/* Stem & Star Base */}
-              <mesh position={[0, 0.24, 0]}>
-                <cylinderGeometry args={[0.03, 0.03, 0.44, 8]} />
-                <primitive object={blackSteelMaterial} />
-              </mesh>
-              <mesh position={[0, 0.05, 0]}>
-                <cylinderGeometry args={[0.26, 0.26, 0.03, 5]} />
-                <primitive object={blackSteelMaterial} />
-              </mesh>
-            </group>
+            {/* Unified Ergonomic Black Mesh Chair */}
+            <ErgonomicChair position={[0.65, -0.76, 0]} rotation={[0, Math.PI / 2, 0]} />
           </group>
         ))}
 
@@ -369,25 +350,8 @@ export function GammaLeftWall() {
               </mesh>
             </group>
 
-            {/* Workstation Chair */}
-            <group position={[0.65, -0.89, 0]} rotation={[0, -Math.PI / 2, 0]}>
-              <mesh position={[0, 0.52, 0]} castShadow>
-                <boxGeometry args={[0.46, 0.06, 0.44]} />
-                <meshStandardMaterial color="#1D4ED8" roughness={0.5} />
-              </mesh>
-              <mesh position={[0, 0.86, -0.20]} rotation={[-0.1, 0, 0]} castShadow>
-                <boxGeometry args={[0.44, 0.54, 0.03]} />
-                <primitive object={blackSteelMaterial} />
-              </mesh>
-              <mesh position={[0, 0.26, 0]}>
-                <cylinderGeometry args={[0.03, 0.03, 0.48, 8]} />
-                <primitive object={blackSteelMaterial} />
-              </mesh>
-              <mesh position={[0, 0.05, 0]}>
-                <cylinderGeometry args={[0.26, 0.26, 0.03, 5]} />
-                <primitive object={blackSteelMaterial} />
-              </mesh>
-            </group>
+            {/* Unified Ergonomic Black Mesh Chair */}
+            <ErgonomicChair position={[0.65, -0.89, 0]} rotation={[0, Math.PI / 2, 0]} />
           </group>
         ))}
 

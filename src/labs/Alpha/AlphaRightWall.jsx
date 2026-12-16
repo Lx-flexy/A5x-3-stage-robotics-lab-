@@ -1,6 +1,9 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { getAlphaWallSignTexture, getBlueAbstractWallpaper } from './alphaTextures';
+import { ErgonomicChair } from '../../objects/ErgonomicChair';
+import { InstancedStudyTables } from '../../objects/StudyTable';
+import { AlphaBetaPrinterGLB } from '../../objects/AlphaBetaPrinterGLB';
 
 /**
  * Lab Alpha Right Wall: Designing Area & Coding Area (Revision 5)
@@ -49,13 +52,7 @@ export function AlphaRightWall() {
 
   return (
     <group name="alpha-right-wall">
-      {/* =========================================================================
-          1. NAVY FEATURE WALL SECTION (X = 15.88, Y = 1.8, Z in [0.4, 4.4])
-         ========================================================================= */}
-      <mesh position={[15.88, 1.8, 2.4]} rotation={[0, -Math.PI / 2, 0]} receiveShadow>
-        <planeGeometry args={[4.0, 3.6]} />
-        <meshStandardMaterial color="#071B3A" roughness={0.4} metalness={0.2} />
-      </mesh>
+      {/* Architecture.jsx provides the continuous textured wall paint surface at X = 15.88 */}
 
       {/* Blue LED Accent Line along top of Navy Wall Section */}
       <mesh position={[15.86, 3.38, 2.4]} rotation={[0, -Math.PI / 2, 0]}>
@@ -217,38 +214,16 @@ export function AlphaRightWall() {
           3. ERGONOMIC BLACK MESH OFFICE CHAIRS (2 Chairs tucked facing the PCs)
          ========================================================================= */}
       {[1.6, 3.2].map((cz, cIdx) => (
-        <group key={`mesh-chair-${cIdx}`} position={[14.7, 0, cz]} rotation={[0, -Math.PI / 2, 0]}>
-          {/* 5-Star Caster Base */}
-          <mesh position={[0, 0.05, 0]}>
-            <cylinderGeometry args={[0.28, 0.28, 0.04, 5]} />
-            <primitive object={blackMetalMaterial} />
-          </mesh>
-          {/* Hydraulic Gas Cylinder */}
-          <mesh position={[0, 0.24, 0]}>
-            <cylinderGeometry args={[0.03, 0.03, 0.34, 10]} />
-            <meshStandardMaterial color="#94A3B8" metalness={0.9} roughness={0.2} />
-          </mesh>
-          {/* Ergonomic Mesh Seat Cushion */}
-          <mesh position={[0, 0.45, 0]} castShadow>
-            <boxGeometry args={[0.5, 0.07, 0.48]} />
-            <primitive object={meshChairMaterial} />
-          </mesh>
-          {/* Mesh Lumbar Backrest */}
-          <mesh position={[0, 0.78, -0.22]} rotation={[0.08, 0, 0]} castShadow>
-            <boxGeometry args={[0.46, 0.55, 0.04]} />
-            <primitive object={meshChairMaterial} />
-          </mesh>
-          {/* T-Armrests */}
-          <mesh position={[-0.26, 0.62, -0.05]}>
-            <boxGeometry args={[0.05, 0.22, 0.24]} />
-            <primitive object={blackMetalMaterial} />
-          </mesh>
-          <mesh position={[0.26, 0.62, -0.05]}>
-            <boxGeometry args={[0.05, 0.22, 0.24]} />
-            <primitive object={blackMetalMaterial} />
-          </mesh>
-        </group>
+        <ErgonomicChair key={`mesh-chair-${cIdx}`} position={[14.7, 0, cz]} rotation={[0, -Math.PI / 2, 0]} />
       ))}
+
+      {/* =========================================================================
+          4. FRONT-RIGHT 3D PRINTING TABLE & PRINTER (X = 15.42, Z = 9.7)
+         ========================================================================= */}
+      <InstancedStudyTables
+        tables={[{ x: 15.42, y: 0, z: 9.7, width: 2.2, height: 0.75, depth: 0.78, rotY: Math.PI / 2 }]}
+      />
+      <AlphaBetaPrinterGLB position={[15.42, 0.75, 9.7]} rotation={[0, -Math.PI, 0]} targetHeight={0.48} />
     </group>
   );
 }

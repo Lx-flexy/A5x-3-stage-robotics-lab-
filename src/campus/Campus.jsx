@@ -15,7 +15,7 @@ import { LabGamma } from '../labs/Gamma/LabGamma';
  * High-Performance Campus Root (Revision 19)
  * Integrates <Facade/>, <RooftopBrandBoard/>, <EntrancePlaza/>, <Architecture/>, and distinct labs.
  */
-export function Campus() {
+export const Campus = React.memo(function Campus() {
   if (typeof window !== 'undefined') {
     window.__campusRenderCount = (window.__campusRenderCount || 0) + 1;
   }
@@ -73,4 +73,4 @@ export function Campus() {
       <ZoneWallSignage />
     </group>
   );
-}
+});

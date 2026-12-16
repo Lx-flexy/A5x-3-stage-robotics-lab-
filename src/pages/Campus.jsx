@@ -6,8 +6,10 @@ import { Campus } from '../campus/Campus';
 import { CAMPUS_CONFIG } from '../data/config';
 import { useStore } from '../store/useStore';
 import { PlayerController } from '../controls/PlayerController';
+import { ChairController } from '../controls/ChairController';
 import { MobileControls } from '../controls/MobileControls';
 import { InteractionHUD } from '../controls/Interaction';
+import { ChairHUD } from '../components/HUD/ChairHUD';
 import { EquipmentModal } from '../components/Panels/EquipmentModal';
 import { CampusMapModal } from '../components/Panels/CampusMapModal';
 import { Minimap } from '../components/Minimap/Minimap';
@@ -96,7 +98,6 @@ export default function CampusPage() {
   const activeLabId = useStore((state) => state.activeLabId);
   const activeZoneId = useStore((state) => state.activeZoneId);
   const setShowCeiling = useStore((state) => state.setShowCeiling);
-  const doorStates = useStore((state) => state.doorStates);
   const activeInteraction = useStore((state) => state.activeInteraction);
   const quality = useStore((state) => state.quality);
   const setQuality = useStore((state) => state.setQuality);
@@ -109,7 +110,7 @@ export default function CampusPage() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [showControlsHint, setShowControlsHint] = useState(true);
   const [doorToast, setDoorToast] = useState(null);
-  const prevDoorsRef = useRef(doorStates);
+  const prevDoorsRef = useRef(useStore.getState().doorStates);
   const canvasRef = useRef();
 
   // Auto-hide controls hint after 8 seconds
@@ -120,18 +121,28 @@ export default function CampusPage() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Monitor doors for a quiet, small toast (instead of an always-visible bar)
+  // Monitor doors for a quiet, small toast without re-rendering CampusPage on every door state change
   useEffect(() => {
-    const prev = prevDoorsRef.current || {};
-    for (const [id, isOpen] of Object.entries(doorStates)) {
-      if (isOpen && !prev[id]) {
-        const cleanName = id.replace('door-', '').replace('-', ' → ');
-        setDoorToast(`Glass Door Opened (${cleanName})`);
-        setTimeout(() => setDoorToast(null), 2500);
+    let toastTimer = null;
+    const unsub = useStore.subscribe((state) => {
+      const nextDoors = state.doorStates;
+      const prev = prevDoorsRef.current || {};
+      if (nextDoors === prev) return;
+      for (const [id, isOpen] of Object.entries(nextDoors)) {
+        if (isOpen && !prev[id]) {
+          const cleanName = id.replace('door-', '').replace('-', ' → ');
+          setDoorToast(`Glass Door Opened (${cleanName})`);
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => setDoorToast(null), 2500);
+        }
       }
-    }
-    prevDoorsRef.current = doorStates;
-  }, [doorStates]);
+      prevDoorsRef.current = nextDoors;
+    });
+    return () => {
+      unsub();
+      if (toastTimer) clearTimeout(toastTimer);
+    };
+  }, []);
 
   // Switch view mode
   const handleModeChange = (modeKey) => {
@@ -169,8 +180,7 @@ export default function CampusPage() {
       cyclePreset: () => {
         const p = doorPresets[currentIdx];
         handleModeChange('firstPerson');
-        useStore.getState().setPlayerPosition(p.pos);
-        useStore.getState().setPlayerRotation(p.rot);
+        useStore.getState().teleportPlayer(p.pos, p.rot);
         useStore.getState().setActiveLabId(p.lab);
         useStore.getState().setShowCeiling(true);
         const curState = useStore.getState().doorStates[p.door];
@@ -183,8 +193,7 @@ export default function CampusPage() {
         currentIdx = idx;
         const p = doorPresets[idx];
         handleModeChange('firstPerson');
-        useStore.getState().setPlayerPosition(p.pos);
-        useStore.getState().setPlayerRotation(p.rot);
+        useStore.getState().teleportPlayer(p.pos, p.rot);
         useStore.getState().setActiveLabId(p.lab);
         useStore.getState().setShowCeiling(true);
         console.log(`[Dev Key T] Set Preset ${idx}: ${p.name}`);
@@ -204,8 +213,7 @@ export default function CampusPage() {
     const handleKeyDown = (e) => {
       if (e.code === 'KeyC') {
         handleModeChange('firstPerson');
-        useStore.getState().setPlayerPosition([8.0, 1.65, 11.2]);
-        useStore.getState().setPlayerRotation(0);
+        useStore.getState().teleportPlayer([8.0, 1.65, 11.2], 0);
         useStore.getState().setActiveLabId('alpha');
         useStore.getState().setShowCeiling(true);
       }
@@ -344,6 +352,9 @@ export default function CampusPage() {
             onLock={() => setIsPointerLocked(true)}
             onUnlock={() => setIsPointerLocked(false)}
           />
+
+          {/* Interactive Chair Grab & Move Controller */}
+          <ChairController />
         </Canvas>
       </div>
 
@@ -360,6 +371,9 @@ export default function CampusPage() {
       {/* Bottom-Center: Proximity Interaction HUD (Only when near equipment) */}
       <InteractionHUD />
 
+      {/* Interactive Chair Selection, Move & Reset HUD */}
+      <ChairHUD />
+
       {/* Virtual Mobile Joystick */}
       {mobileMode && <MobileControls />}
 
@@ -373,6 +387,8 @@ export default function CampusPage() {
             <span>Shift run</span>
             <span>·</span>
             <span>E interact</span>
+            <span>·</span>
+            <span>F move chair</span>
           </div>
         ) : (
           <div />

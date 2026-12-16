@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
+import { ErgonomicChair } from '../../objects/ErgonomicChair';
 import {
   getGammaInteractiveDisplayTexture,
   getGammaWhiteboardStandTexture,
@@ -346,24 +347,7 @@ export function GammaBackWall() {
         </group>
 
         {/* Teacher Chair Tucked at Left End Knee Space (X = -3.6, Z = 0.2) */}
-        <group position={[-3.6, 0, 0.15]}>
-          <mesh position={[0, 0.46, 0]} castShadow>
-            <boxGeometry args={[0.48, 0.06, 0.44]} />
-            <meshStandardMaterial color="#0F172A" roughness={0.7} />
-          </mesh>
-          <mesh position={[0, 0.78, 0.19]} rotation={[-0.1, 0, 0]} castShadow>
-            <boxGeometry args={[0.46, 0.54, 0.035]} />
-            <primitive object={blackSteelMaterial} />
-          </mesh>
-          <mesh position={[0, 0.23, 0]}>
-            <cylinderGeometry args={[0.03, 0.03, 0.42, 8]} />
-            <primitive object={blackSteelMaterial} />
-          </mesh>
-          <mesh position={[0, 0.05, 0]}>
-            <cylinderGeometry args={[0.26, 0.26, 0.03, 5]} />
-            <primitive object={blackSteelMaterial} />
-          </mesh>
-        </group>
+        <ErgonomicChair position={[-3.6, 0, 0.15]} rotation={[0, 0, 0]} />
       </group>
 
       {/* ================================================================

@@ -17,7 +17,7 @@ import { GammaCeiling } from './GammaCeiling';
  *   5-tier hardware & electronics front wall, 8 long tables with 44 ergonomic chairs)
  * - Section 2: Arena Bay (Raised octagonal platform, 4 animated rovers, prep & viewing benches)
  */
-export function LabGamma() {
+export const LabGamma = React.memo(function LabGamma() {
   return (
     <group name="lab-gamma-container">
       {/* =========================================================================
@@ -51,4 +51,4 @@ export function LabGamma() {
       <GammaCeiling isArena={true} />
     </group>
   );
-}
+});

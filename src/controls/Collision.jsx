@@ -20,6 +20,7 @@ export class CollisionSystem {
       { min: [0.1, 0, 1.2], max: [0.85, 1.2, 7.2], label: 'alpha-soldering-bench' },
       { min: [0.1, 0, 8.4], max: [0.75, 2.3, 11.0], label: 'alpha-electronics-shelves' },
       { min: [15.1, 0, 0.6], max: [15.95, 1.2, 4.3], label: 'alpha-design-coding-desk' },
+      { min: [14.95, 0, 8.55], max: [15.9, 0.85, 10.85], label: 'alpha-3d-printer-table' },
 
       // Lab Beta Furniture (Revision 8 - Reference Matched Layout)
       { min: [17.0, 0, 0.1], max: [19.6, 2.3, 0.85], label: 'beta-back-left-shelf' },
@@ -50,94 +51,65 @@ export class CollisionSystem {
       { min: [59.1, 0, 6.5], max: [59.9, 1.1, 10.5], label: 'gamma-diagnostic-bench' }
     ];
 
-    // Precompute student table boxes for Lab Alpha & Lab Beta (2 columns x 4 rows)
-    [0, 16].forEach((offset) => {
-      const colX = [offset + 4.2, offset + 11.8];
-      const rowZ = [4.3, 6.1, 7.9, 9.7];
-      let tableCount = 0;
-      const labPrefix = offset === 0 ? 'alpha' : 'beta';
-      colX.forEach((cx) => {
-        rowZ.forEach((rz) => {
-          this.furnitureBoxes.push({
-            min: [cx - 1.7, 0, rz - 0.45],
-            max: [cx + 1.7, 0.8, rz + 0.45],
-            label: `${labPrefix}-student-table-${tableCount++}`
-          });
-        });
-      });
-    });
-
-    // Precompute student table boxes for Gamma Main (Revision 16: 8 Long Tables = 44 Chairs)
-    const gammaTables = [
-      // Left column (X = 37.3, width 3.6m -> X in [35.5, 39.1])
-      { x: 37.3, z: 3.0, id: 'gamma-table-col0-row0' },
-      { x: 37.3, z: 5.1, id: 'gamma-table-col0-row1' },
-      { x: 37.3, z: 7.2, id: 'gamma-table-col0-row2' },
-      { x: 37.3, z: 9.3, id: 'gamma-table-col0-row3' },
-      // Right column (X = 42.7, width 3.6m -> X in [40.9, 44.5])
-      { x: 42.7, z: 3.0, id: 'gamma-table-col1-row0' },
-      { x: 42.7, z: 5.1, id: 'gamma-table-col1-row1' },
-      { x: 42.7, z: 7.2, id: 'gamma-table-col1-row2' },
-      { x: 42.7, z: 9.3, id: 'gamma-table-col1-row3' }
-    ];
-    gammaTables.forEach((t) => {
+    // Precompute conference table boxes for Lab Alpha, Beta & Gamma (2 long tables per lab)
+    [
+      { x: 4.5, z: 6.6, label: 'alpha-conference-table-0' },
+      { x: 11.5, z: 6.6, label: 'alpha-conference-table-1' },
+      { x: 20.5, z: 6.6, label: 'beta-conference-table-0' },
+      { x: 27.5, z: 6.6, label: 'beta-conference-table-1' },
+      { x: 36.5, z: 6.2, label: 'gamma-conference-table-0' },
+      { x: 43.5, z: 6.2, label: 'gamma-conference-table-1' },
+    ].forEach((t) => {
       this.furnitureBoxes.push({
-        min: [t.x - 1.8, 0, t.z - 0.35],
-        max: [t.x + 1.8, 0.75, t.z + 0.35],
-        label: t.id
+        min: [t.x - 0.74, 0, t.z - 2.76],
+        max: [t.x + 0.74, 0.75, t.z + 2.76],
+        label: t.label
       });
     });
 
-    this.colliders2D = [];
-    this.rebuildColliders({});
-  }
-
-  rebuildColliders(doorStates = {}) {
+    // Precompute static 2D colliders once (never re-allocated per frame)
+    this.baseColliders2D = [];
     const rawBoxes = [...this.staticBoxes, ...this.furnitureBoxes];
-
-    // CRITICAL FIX: Filter out all ceiling lintels and high structures (minY >= 1.8m)
-    // so door openings are NEVER blocked in 2D by overhead structures!
-    const groundBoxes = rawBoxes.filter((b) => {
-      // Exclude lintels and overhead beams
-      if (b.min[1] >= 1.8) return false;
-      if (b.label && b.label.includes('lintel')) return false;
-      return true;
-    });
-
-    // Only add a door blocker if the door is explicitly closed
-    if (!doorStates['door-main-entrance']) {
-      groundBoxes.push({ min: [6.6, 0, 11.9], max: [9.4, 1.7, 12.1], label: 'door-main-closed' });
-    }
-    if (!doorStates['door-alpha-beta']) {
-      groundBoxes.push({ min: [15.9, 0, 4.6], max: [16.1, 1.7, 7.4], label: 'door-ab-closed' });
-    }
-    if (!doorStates['door-beta-gamma']) {
-      groundBoxes.push({ min: [31.9, 0, 4.6], max: [32.1, 1.7, 7.4], label: 'door-bg-closed' });
-    }
-    if (!doorStates['door-gamma-arena']) {
-      groundBoxes.push({ min: [47.9, 0, 4.6], max: [48.1, 1.7, 7.4], label: 'door-ga-closed' });
+    for (let i = 0; i < rawBoxes.length; i++) {
+      const b = rawBoxes[i];
+      if (b.min[1] >= 1.8) continue;
+      if (b.label && b.label.includes('lintel')) continue;
+      this.baseColliders2D.push({
+        minX: b.min[0],
+        maxX: b.max[0],
+        minZ: b.min[2],
+        maxZ: b.max[2],
+        label: b.label
+      });
     }
 
-    this.colliders2D = groundBoxes.map((b) => ({
-      minX: b.min[0],
-      maxX: b.max[0],
-      minZ: b.min[2],
-      maxZ: b.max[2],
-      label: b.label
-    }));
+    this.doorColliders = [
+      { id: 'door-main-entrance', minX: 6.6, maxX: 9.4, minZ: 11.9, maxZ: 12.1, label: 'door-main-closed' },
+      { id: 'door-alpha-beta', minX: 15.9, maxX: 16.1, minZ: 4.6, maxZ: 7.4, label: 'door-ab-closed' },
+      { id: 'door-beta-gamma', minX: 31.9, maxX: 32.1, minZ: 4.6, maxZ: 7.4, label: 'door-bg-closed' },
+      { id: 'door-gamma-arena', minX: 47.9, maxX: 48.1, minZ: 4.6, maxZ: 7.4, label: 'door-ga-closed' }
+    ];
   }
 
-  resolveMovement(currentX, currentZ, dx, dz, doorStates) {
-    this.rebuildColliders(doorStates);
-
+  resolveMovement(currentX, currentZ, dx, dz, doorStates = {}) {
     const r = this.playerRadius;
     let nextX = currentX + dx;
     let nextZ = currentZ;
 
     // 1. Resolve X movement independently (Slide along Z walls)
-    for (let i = 0; i < this.colliders2D.length; i++) {
-      const box = this.colliders2D[i];
-      // Check if player's Z overlaps box Z
+    for (let i = 0; i < this.baseColliders2D.length; i++) {
+      const box = this.baseColliders2D[i];
+      if (currentZ >= box.minZ - r && currentZ <= box.maxZ + r) {
+        if (dx > 0 && currentX <= box.minX - r && nextX > box.minX - r) {
+          nextX = box.minX - r;
+        } else if (dx < 0 && currentX >= box.maxX + r && nextX < box.maxX + r) {
+          nextX = box.maxX + r;
+        }
+      }
+    }
+    for (let i = 0; i < this.doorColliders.length; i++) {
+      const box = this.doorColliders[i];
+      if (doorStates[box.id]) continue;
       if (currentZ >= box.minZ - r && currentZ <= box.maxZ + r) {
         if (dx > 0 && currentX <= box.minX - r && nextX > box.minX - r) {
           nextX = box.minX - r;
@@ -149,9 +121,19 @@ export class CollisionSystem {
 
     // 2. Resolve Z movement independently (Slide along X walls)
     nextZ = currentZ + dz;
-    for (let i = 0; i < this.colliders2D.length; i++) {
-      const box = this.colliders2D[i];
-      // Check if player's resolved X overlaps box X
+    for (let i = 0; i < this.baseColliders2D.length; i++) {
+      const box = this.baseColliders2D[i];
+      if (nextX >= box.minX - r && nextX <= box.maxX + r) {
+        if (dz < 0 && currentZ >= box.maxZ + r && nextZ < box.maxZ + r) {
+          nextZ = box.maxZ + r;
+        } else if (dz > 0 && currentZ <= box.minZ - r && nextZ > box.minZ - r) {
+          nextZ = box.minZ - r;
+        }
+      }
+    }
+    for (let i = 0; i < this.doorColliders.length; i++) {
+      const box = this.doorColliders[i];
+      if (doorStates[box.id]) continue;
       if (nextX >= box.minX - r && nextX <= box.maxX + r) {
         if (dz < 0 && currentZ >= box.maxZ + r && nextZ < box.maxZ + r) {
           nextZ = box.maxZ + r;

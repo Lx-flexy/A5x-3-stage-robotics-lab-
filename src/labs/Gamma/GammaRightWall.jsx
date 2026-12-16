@@ -1,5 +1,8 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
+import { ErgonomicChair } from '../../objects/ErgonomicChair';
+import { GammaEnclosedPrinterGLB } from '../../objects/GammaEnclosedPrinterGLB';
+import { InstancedFilamentSpoolsGLB } from '../../objects/FilamentSpoolsGLB';
 import {
   getGammaCadMonitorTexture,
   getGammaVrScreenTexture,
@@ -175,40 +178,14 @@ export function GammaRightWall() {
         </mesh>
 
         {/* ========================================================
-            ITEM 1: ENCLOSED BLACK PREMIUM PRINTER (Bambu X1 / H2D class)
-            Positioned at Z = -0.38 on the bench
+            ITEM 1: ENCLOSED METALLIC PREMIUM PRINTER (enclosed_3d_printer.glb)
+            Positioned at Z = -0.38 on the bench, facing -X into room
            ======================================================== */}
-        <group position={[0, 0.89, -0.38]}>
-          {/* Main Dark Aluminum Chassis */}
-          <mesh position={[0, 0.25, 0]} castShadow>
-            <boxGeometry args={[0.42, 0.50, 0.42]} />
-            <meshStandardMaterial color="#0F172A" metalness={0.8} roughness={0.25} />
-          </mesh>
-          {/* Tinted Glass Door (facing -X into room) */}
-          <mesh position={[-0.212, 0.24, 0]} rotation={[0, -Math.PI / 2, 0]}>
-            <planeGeometry args={[0.34, 0.42]} />
-            <meshStandardMaterial color="#94A3B8" transparent opacity={0.4} metalness={0.9} roughness={0.1} />
-          </mesh>
-          {/* Chamber Interior LED Glow */}
-          <mesh position={[0, 0.45, 0]}>
-            <boxGeometry args={[0.30, 0.015, 0.30]} />
-            <meshStandardMaterial color="#38BDF8" emissive="#38BDF8" emissiveIntensity={2.5} />
-          </mesh>
-          {/* Internal Toolhead Gantry */}
-          <mesh position={[0, 0.32, 0]}>
-            <boxGeometry args={[0.32, 0.02, 0.02]} />
-            <primitive object={blackSteelMaterial} />
-          </mesh>
-          <mesh position={[0, 0.30, 0]}>
-            <boxGeometry args={[0.06, 0.06, 0.06]} />
-            <meshStandardMaterial color="#E2E8F0" metalness={0.8} />
-          </mesh>
-          {/* Front Touchscreen UI */}
-          <mesh position={[-0.215, 0.45, -0.12]} rotation={[0, -Math.PI / 2, 0]}>
-            <planeGeometry args={[0.10, 0.06]} />
-            <meshBasicMaterial map={h2dTexture} toneMapped={false} />
-          </mesh>
-        </group>
+        <GammaEnclosedPrinterGLB
+          position={[-0.04, 0.8825, -0.38]}
+          rotation={[0, -Math.PI / 2, 0]}
+          scale={1.12}
+        />
 
         {/* ========================================================
             ITEM 2: WHITE BAMBU A1-CLASS PRINTER + PRINTED VASE
@@ -257,33 +234,16 @@ export function GammaRightWall() {
             <cylinderGeometry args={[0.008, 0.008, 0.35, 8]} />
             <primitive object={blackSteelMaterial} />
           </mesh>
-          {/* 3 Spools: Flanges + Hub + Wound Filament (Red, Blue, Yellow) */}
-          {[-0.10, 0, 0.10].map((sz, si) => {
-            const colors = ['#EF4444', '#1677FF', '#FACC15'];
-            return (
-              <group key={`spool-${si}`} position={[0, 0.20, sz]} rotation={[Math.PI / 2, 0, 0]}>
-                {/* Clear Flanges (Left & Right) */}
-                <mesh position={[0, -0.025, 0]}>
-                  <cylinderGeometry args={[0.08, 0.08, 0.004, 16]} />
-                  <primitive object={clearBinMaterial} />
-                </mesh>
-                <mesh position={[0, 0.025, 0]}>
-                  <cylinderGeometry args={[0.08, 0.08, 0.004, 16]} />
-                  <primitive object={clearBinMaterial} />
-                </mesh>
-                {/* Center Hub */}
-                <mesh>
-                  <cylinderGeometry args={[0.025, 0.025, 0.048, 12]} />
-                  <primitive object={blackSteelMaterial} />
-                </mesh>
-                {/* Wound Filament Cylinder */}
-                <mesh>
-                  <cylinderGeometry args={[0.072, 0.072, 0.045, 16]} />
-                  <meshStandardMaterial color={colors[si]} roughness={0.4} />
-                </mesh>
-              </group>
-            );
-          })}
+          {/* 3 GLB Spools: Windowed Flanges + Wound Filament (Red, Blue, Yellow) */}
+          <InstancedFilamentSpoolsGLB
+            spools={[-0.10, 0, 0.10].map((sz, si) => ({
+              x: 0,
+              y: 0.20,
+              z: sz,
+              color: ['#EF4444', '#1677FF', '#FACC15'][si],
+              scale: 0.80,
+            }))}
+          />
         </group>
 
         {/* ========================================================
@@ -411,41 +371,8 @@ export function GammaRightWall() {
               <meshStandardMaterial color="#1E293B" roughness={0.3} />
             </mesh>
 
-            {/* Ergonomic Mesh Chair with Royal Blue Cushion & Mesh Back */}
-            <group position={[-0.60, -0.76, 0]} rotation={[0, Math.PI / 2, 0]}>
-              {/* Blue Seat Cushion */}
-              <mesh position={[0, 0.46, 0]} castShadow>
-                <boxGeometry args={[0.44, 0.06, 0.42]} />
-                <meshStandardMaterial color="#1D4ED8" roughness={0.5} />
-              </mesh>
-              {/* Curved Mesh Backrest */}
-              <mesh position={[0, 0.76, -0.19]} rotation={[-0.1, 0, 0]} castShadow>
-                <boxGeometry args={[0.42, 0.48, 0.03]} />
-                <primitive object={blackSteelMaterial} />
-              </mesh>
-              {/* Slim Armrests */}
-              {[-0.22, 0.22].map((ax, ai) => (
-                <group key={`d-arm-${ai}`} position={[ax, 0.56, 0]}>
-                  <mesh position={[0, 0, 0]}>
-                    <boxGeometry args={[0.025, 0.16, 0.025]} />
-                    <primitive object={blackSteelMaterial} />
-                  </mesh>
-                  <mesh position={[0, 0.08, 0]}>
-                    <boxGeometry args={[0.04, 0.02, 0.18]} />
-                    <meshStandardMaterial color="#0F172A" />
-                  </mesh>
-                </group>
-              ))}
-              {/* 5-Star Base & Gas Lift */}
-              <mesh position={[0, 0.23, 0]}>
-                <cylinderGeometry args={[0.025, 0.025, 0.42, 8]} />
-                <primitive object={blackSteelMaterial} />
-              </mesh>
-              <mesh position={[0, 0.05, 0]}>
-                <cylinderGeometry args={[0.24, 0.24, 0.03, 5]} />
-                <primitive object={blackSteelMaterial} />
-              </mesh>
-            </group>
+            {/* Unified Ergonomic Black Mesh Chair */}
+            <ErgonomicChair position={[-0.60, -0.76, 0]} rotation={[0, -Math.PI / 2, 0]} />
           </group>
         ))}
 
