@@ -64,10 +64,57 @@ export const useStore = create((set, get) => ({
   activeInteraction: null,
   setActiveInteraction: (item) => set({ activeInteraction: item }),
 
-  // Interactive Chair Grab / Move / Reset HUD state
+  // Interactive Laptop (Lid Open/Close + Move) HUD state
+  hoveredLaptopId: null,
+  heldLaptopId: null,
+  hoveredLaptopOpen: true,
+  laptopCanPlace: false,
+  setLaptopUIState: (hoveredLaptopId, heldLaptopId, hoveredLaptopOpen = true, laptopCanPlace = false) =>
+    set((state) => {
+      if (
+        state.hoveredLaptopId === hoveredLaptopId &&
+        state.heldLaptopId === heldLaptopId &&
+        state.hoveredLaptopOpen === hoveredLaptopOpen &&
+        state.laptopCanPlace === laptopCanPlace
+      ) {
+        return state;
+      }
+      return { hoveredLaptopId, heldLaptopId, hoveredLaptopOpen, laptopCanPlace };
+    }),
+
+  // Interactive Sliding Drawer HUD state
+  hoveredDrawerId: null,
+  hoveredDrawerOpen: false,
+  hoveredDrawerLabel: '',
+  setDrawerUIState: (hoveredDrawerId, hoveredDrawerOpen, hoveredDrawerLabel = '') =>
+    set((state) => {
+      if (
+        state.hoveredDrawerId === hoveredDrawerId &&
+        state.hoveredDrawerOpen === hoveredDrawerOpen &&
+        state.hoveredDrawerLabel === hoveredDrawerLabel
+      ) {
+        return state;
+      }
+      return { hoveredDrawerId, hoveredDrawerOpen, hoveredDrawerLabel };
+    }),
+
+  // Interactive Pegboard Tool Pickup HUD state
+  hoveredToolId: null,
+  heldToolId: null,
+  setToolUIState: (hoveredToolId, heldToolId) =>
+    set((state) => {
+      if (state.hoveredToolId === hoveredToolId && state.heldToolId === heldToolId) {
+        return state;
+      }
+      return { hoveredToolId, heldToolId };
+    }),
+
+  // Interactive Chair Grab / Move / Sit / Reset HUD state
   hoveredChairId: null,
   heldChairId: null,
+  seatedChairId: null,
   movedChairCount: 0,
+  setSeatedChairId: (seatedChairId) => set({ seatedChairId }),
   setChairUIState: (hoveredChairId, heldChairId, movedChairCount) =>
     set((state) => {
       if (

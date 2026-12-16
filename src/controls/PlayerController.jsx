@@ -6,6 +6,7 @@ import { collisionSystem } from './Collision';
 import { CAMPUS_CONFIG } from '../data/config';
 import { soundManager } from '../utils/soundEffects';
 import { inputManager } from './inputManager';
+import { chairRegistry } from '../objects/chairRegistry';
 
 export function PlayerController({ isLocked, onLock, onUnlock }) {
   const { camera, gl } = useThree();
@@ -22,6 +23,8 @@ export function PlayerController({ isLocked, onLock, onUnlock }) {
   const syncTimer = useRef(0);
   const lastLabId = useRef('exterior');
   const lastZoneId = useRef(null);
+  const wasSeatedRef = useRef(false);
+  const preSitPosRef = useRef(null);
 
   const mouseSensitivity = 0.0020;
   const eyeHeight = 1.65;
@@ -198,6 +201,36 @@ export function PlayerController({ isLocked, onLock, onUnlock }) {
     }
 
     const dt = Math.min(delta, 0.05);
+    const storeState = useStore.getState();
+
+    // Seated Chair Mode: smooth seated eye-level camera + free mouse look
+    if (storeState.seatedChairId) {
+      const chair = chairRegistry.chairs.get(storeState.seatedChairId);
+      if (chair) {
+        if (!wasSeatedRef.current) {
+          wasSeatedRef.current = true;
+          preSitPosRef.current = [posRef.current.x, posRef.current.z];
+          euler.current.y = chair.rotY;
+          euler.current.x = -0.05;
+          camera.quaternion.setFromEuler(euler.current);
+        }
+        const seatedY = (chair.y ?? 0) + 1.12;
+        camera.position.x = THREE.MathUtils.damp(camera.position.x, chair.x, 12, dt);
+        camera.position.y = THREE.MathUtils.damp(camera.position.y, seatedY, 12, dt);
+        camera.position.z = THREE.MathUtils.damp(camera.position.z, chair.z, 12, dt);
+        return;
+      } else {
+        storeState.setSeatedChairId(null);
+      }
+    } else if (wasSeatedRef.current) {
+      wasSeatedRef.current = false;
+      if (preSitPosRef.current) {
+        posRef.current.x = preSitPosRef.current[0];
+        posRef.current.z = preSitPosRef.current[1];
+        preSitPosRef.current = null;
+      }
+    }
+
     const keys = inputManager.keys;
     const speed = keys.sprint ? 5.6 : 3.4;
 
@@ -245,7 +278,6 @@ export function PlayerController({ isLocked, onLock, onUnlock }) {
     // 1. Check automated proximity sliding doors BEFORE moving so doors open ahead of player
     const currentX = posRef.current.x;
     const currentZ = posRef.current.z;
-    const storeState = useStore.getState();
     let doorStates = storeState.doorStates;
 
     for (let i = 0; i < CAMPUS_CONFIG.doors.length; i++) {

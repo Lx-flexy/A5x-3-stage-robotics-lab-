@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useStore } from '../store/useStore';
 import { chairRegistry } from '../objects/chairRegistry';
+import { toolRegistry } from '../objects/toolRegistry';
+import { drawerRegistry } from '../objects/drawerRegistry';
+import { laptopRegistry } from '../objects/laptopRegistry';
 
 export function ChairController() {
   const { camera } = useThree();
@@ -35,7 +38,25 @@ export function ChairController() {
         stateRef.current.keys.r = true;
       }
 
+      if (e.code === 'KeyG') {
+        if (laptopRegistry.heldId || laptopRegistry.hoveredId) return;
+        const store = useStore.getState();
+        if (store.seatedChairId) {
+          store.setSeatedChairId(null);
+        } else if (!chairRegistry.heldId && chairRegistry.hoveredId) {
+          store.setSeatedChairId(chairRegistry.hoveredId);
+        }
+      }
+
+      if (e.code === 'Space' && useStore.getState().seatedChairId) {
+        useStore.getState().setSeatedChairId(null);
+      }
+
       if (e.code === 'KeyF') {
+        if (useStore.getState().seatedChairId) return;
+        if (toolRegistry.hoveredId || toolRegistry.heldId) return;
+        if (drawerRegistry.hoveredId) return;
+        if (laptopRegistry.hoveredId || laptopRegistry.heldId) return;
         if (chairRegistry.heldId) {
           chairRegistry.heldId = null;
           useStore
@@ -58,11 +79,16 @@ export function ChairController() {
         }
       }
 
-      if (e.code === 'Escape' && chairRegistry.heldId) {
-        chairRegistry.heldId = null;
-        useStore
-          .getState()
-          .setChairUIState(chairRegistry.hoveredId, null, chairRegistry.movedIds.size);
+      if (e.code === 'Escape') {
+        if (useStore.getState().seatedChairId) {
+          useStore.getState().setSeatedChairId(null);
+        }
+        if (chairRegistry.heldId) {
+          chairRegistry.heldId = null;
+          useStore
+            .getState()
+            .setChairUIState(chairRegistry.hoveredId, null, chairRegistry.movedIds.size);
+        }
       }
     };
 
@@ -83,7 +109,7 @@ export function ChairController() {
     const dt = Math.min(delta, 0.05);
     const store = useStore.getState();
 
-    if (store.viewMode !== 'firstPerson' || store.activeInteraction) {
+    if (store.viewMode !== 'firstPerson' || store.activeInteraction || store.seatedChairId) {
       if (ringRef.current) ringRef.current.visible = false;
       return;
     }

@@ -10,6 +10,7 @@ import {
   getArduinoBoxTexture,
   getESP32BoxTexture,
 } from '../Beta/betaTextures';
+import { InteractiveDrawerCabinet } from '../../objects/InteractiveDrawerCabinet';
 
 /**
  * Gamma Front Wall (Z = 12.0, X: 33.5 to 43.5) — Revision 16
@@ -272,17 +273,15 @@ export function GammaFrontWall() {
           </group>
         ))}
 
-        {/* Tier 2 (Y=0.68): 24-Drawer SMD Cabinet (Center) + 4 Solderless Breadboards + 2 Wire Spools (7 items) */}
-        <group position={[-0.8, 0.94, 0]}>
-          <mesh castShadow>
-            <boxGeometry args={[1.2, 0.48, 0.32]} />
-            <meshStandardMaterial color="#1E293B" roughness={0.4} />
-          </mesh>
-          <mesh position={[0, 0, -0.165]} rotation={[0, Math.PI, 0]}>
-            <planeGeometry args={[1.16, 0.44]} />
-            <meshBasicMaterial map={drawerTexture} toneMapped={false} />
-          </mesh>
-        </group>
+        {/* Tier 2 (Y=0.94): Interactive 6-Drawer SMD Cabinet */}
+        <InteractiveDrawerCabinet
+          idPrefix="gamma-elec"
+          position={[-0.8, 0.94, 0]}
+          rotation={[0, Math.PI, 0]}
+          width={1.18}
+          height={0.46}
+          depth={0.32}
+        />
         {/* 4 Breadboards */}
         <group position={[0.9, 0.80, 0]}>
           {[-0.15, -0.05, 0.05, 0.15].map((bz, bi) => (

@@ -7,6 +7,9 @@ import { CAMPUS_CONFIG } from '../data/config';
 import { useStore } from '../store/useStore';
 import { PlayerController } from '../controls/PlayerController';
 import { ChairController } from '../controls/ChairController';
+import { ToolHandController } from '../controls/ToolHandController';
+import { DrawerController } from '../controls/DrawerController';
+import { LaptopController } from '../controls/LaptopController';
 import { MobileControls } from '../controls/MobileControls';
 import { InteractionHUD } from '../controls/Interaction';
 import { ChairHUD } from '../components/HUD/ChairHUD';
@@ -355,6 +358,15 @@ export default function CampusPage() {
 
           {/* Interactive Chair Grab & Move Controller */}
           <ChairController />
+
+          {/* Interactive Pegboard Tool Pickup & Hand Controller */}
+          <ToolHandController />
+
+          {/* Interactive Sliding Storage Drawer Controller */}
+          <DrawerController />
+
+          {/* Interactive MacBook Pro Lid & Placement Controller */}
+          <LaptopController />
         </Canvas>
       </div>
 
@@ -389,6 +401,8 @@ export default function CampusPage() {
             <span>E interact</span>
             <span>·</span>
             <span>F move chair</span>
+            <span>·</span>
+            <span>G sit</span>
           </div>
         ) : (
           <div />

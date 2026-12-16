@@ -1,15 +1,112 @@
-import React, { Suspense, useMemo } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getWoodGrainTexture } from '../labs/Beta/betaTextures';
+import { toolRegistry } from './toolRegistry';
 
 const TOOL_BENCH_GLB_URL = '/models/tool_workbench.glb';
 
+function enhanceMat(mat, woodTex) {
+  const clonedMat = mat.clone();
+  if (clonedMat.name === 'm1') {
+    clonedMat.map = woodTex;
+    clonedMat.color.set('#E2C7A4');
+    clonedMat.roughness = 0.52;
+  }
+  if (clonedMat.name === 'm0') {
+    clonedMat.color.set('#1B1F27');
+    clonedMat.metalness = 0.72;
+    clonedMat.roughness = 0.30;
+  }
+  if (clonedMat.name === 'led') {
+    clonedMat.emissiveIntensity = 2.4;
+  }
+  return clonedMat;
+}
+
+function isPegboardToolMesh(name, box) {
+  const n = (name || '').toLowerCase();
+  if (
+    n.includes('pegboard') ||
+    n.includes('board_back') ||
+    n.includes('upright') ||
+    n.includes('top_shelf') ||
+    n.includes('led_bar') ||
+    n.includes('worktop') ||
+    n.includes('leg_') ||
+    n.includes('apron') ||
+    n.includes('lower_shelf')
+  ) {
+    return false;
+  }
+  const c = new THREE.Vector3();
+  box.getCenter(c);
+  // Pegboard hangs at Y in [1.02, 1.96], Z in [-0.42, -0.22], X in [-1.62, 1.62]
+  return c.y >= 1.02 && c.y <= 1.96 && c.z <= -0.22 && c.z >= -0.45 && Math.abs(c.x) <= 1.62;
+}
+
+function mergeByMat(entries) {
+  const byMat = new Map();
+  for (const { geo, mat } of entries) {
+    if (!byMat.has(mat.uuid)) {
+      byMat.set(mat.uuid, { material: mat, geos: [] });
+    }
+    byMat.get(mat.uuid).geos.push(geo);
+  }
+  const parts = [];
+  byMat.forEach(({ material, geos }, key) => {
+    const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+    if (merged) parts.push({ key, geometry: merged, material });
+  });
+  return parts;
+}
+
+function PickablePegboardTool({ tool, benchGroupRef }) {
+  const groupRef = useRef();
+
+  useEffect(() => {
+    const grp = groupRef.current;
+    if (!grp) return;
+    if (benchGroupRef.current) benchGroupRef.current.updateMatrixWorld(true);
+    grp.updateWorldMatrix(true, false);
+
+    const worldPos = new THREE.Vector3();
+    grp.getWorldPosition(worldPos);
+
+    toolRegistry.register(tool.id, {
+      label: tool.label,
+      worldPos,
+      radius: tool.radius,
+      parts: tool.parts,
+      onVisibilityChange: (visible) => {
+        if (groupRef.current) {
+          groupRef.current.visible = visible;
+        }
+      },
+    });
+
+    return () => toolRegistry.unregister(tool.id);
+  }, [tool, benchGroupRef]);
+
+  return (
+    <group ref={groupRef} position={tool.center}>
+      {tool.parts.map((p) => (
+        <mesh
+          key={`${tool.id}-${p.key}`}
+          geometry={p.geometry}
+          material={p.material}
+          castShadow
+          receiveShadow
+        />
+      ))}
+    </group>
+  );
+}
+
 /**
- * Loads tool_workbench.glb (731 meshes: 4m oak & steel Soldering & Tool Workbench
- * with pegboard, hanging tools, top shelf, LED bar, and lower storage shelf),
- * computes missing vertex normals, enhances wood & steel, and merges per material.
+ * Loads tool_workbench.glb, separates pegboard tools into individual pickable clusters
+ * (pick up into hand with 'F'), and merges static workbench meshes per material.
  */
 function AlphaToolWorkbenchInner({
   position = [0.52, 0, 4.2],
@@ -17,10 +114,13 @@ function AlphaToolWorkbenchInner({
   scale = [1.02, 1.08, 0.95],
 }) {
   const gltf = useGLTF(TOOL_BENCH_GLB_URL);
+  const benchRef = useRef();
 
-  const mergedParts = useMemo(() => {
+  const { staticParts, tools } = useMemo(() => {
     const woodTex = getWoodGrainTexture();
-    const groupsByMatUuid = new Map();
+    const matCache = new Map();
+    const staticEntries = [];
+    const pegEntries = [];
 
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse((obj) => {
@@ -48,40 +148,92 @@ function AlphaToolWorkbenchInner({
         nonIndexed.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
       }
 
-      const mat = obj.material;
-      if (!groupsByMatUuid.has(mat.uuid)) {
-        const clonedMat = mat.clone();
-        if (clonedMat.name === 'm1') {
-          clonedMat.map = woodTex;
-          clonedMat.color.set('#E2C7A4');
-          clonedMat.roughness = 0.52;
-        }
-        if (clonedMat.name === 'm0') {
-          clonedMat.color.set('#1B1F27');
-          clonedMat.metalness = 0.72;
-          clonedMat.roughness = 0.30;
-        }
-        if (clonedMat.name === 'led') {
-          clonedMat.emissiveIntensity = 2.4;
-        }
-        groupsByMatUuid.set(mat.uuid, { material: clonedMat, geos: [] });
+      if (!matCache.has(obj.material.uuid)) {
+        matCache.set(obj.material.uuid, enhanceMat(obj.material, woodTex));
       }
-      groupsByMatUuid.get(mat.uuid).geos.push(nonIndexed);
+      const mat = matCache.get(obj.material.uuid);
+
+      nonIndexed.computeBoundingBox();
+      const box = nonIndexed.boundingBox;
+      if (isPegboardToolMesh(obj.name, box)) {
+        pegEntries.push({ geo: nonIndexed, mat, box, name: obj.name || 'tool' });
+      } else {
+        staticEntries.push({ geo: nonIndexed, mat });
+      }
     });
 
-    const parts = [];
-    groupsByMatUuid.forEach(({ material, geos }, key) => {
-      const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
-      if (merged) {
-        parts.push({ key, geometry: merged, material });
+    // Cluster pegboard tool meshes by 2D (X, Y) bounding-box overlap (+3.5cm pad)
+    const n = pegEntries.length;
+    const parent = Array.from({ length: n }, (_, i) => i);
+    const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+    const union = (a, b) => {
+      const ra = find(a);
+      const rb = find(b);
+      if (ra !== rb) parent[ra] = rb;
+    };
+
+    const pad = 0.035;
+    for (let i = 0; i < n; i++) {
+      const a = pegEntries[i].box;
+      for (let j = i + 1; j < n; j++) {
+        const b = pegEntries[j].box;
+        if (
+          a.min.x - pad <= b.max.x &&
+          a.max.x + pad >= b.min.x &&
+          a.min.y - pad <= b.max.y &&
+          a.max.y + pad >= b.min.y
+        ) {
+          union(i, j);
+        }
       }
+    }
+
+    const clusters = new Map();
+    for (let i = 0; i < n; i++) {
+      const root = find(i);
+      if (!clusters.has(root)) clusters.set(root, []);
+      clusters.get(root).push(pegEntries[i]);
+    }
+
+    const toolList = [];
+    let toolIdx = 0;
+    clusters.forEach((items) => {
+      const cBox = new THREE.Box3();
+      items.forEach((it) => cBox.union(it.box));
+      const center = new THREE.Vector3();
+      cBox.getCenter(center);
+      const size = new THREE.Vector3();
+      cBox.getSize(size);
+
+      // Re-center geometries at (0, 0, 0) so holding in hand is perfectly centered
+      const centeredEntries = items.map((it) => {
+        const cg = it.geo.clone();
+        cg.translate(-center.x, -center.y, -center.z);
+        it.geo.dispose();
+        return { geo: cg, mat: it.mat };
+      });
+
+      const parts = mergeByMat(centeredEntries);
+      const radius = Math.max(0.16, Math.min(0.32, Math.max(size.x, size.y) * 0.58));
+
+      toolList.push({
+        id: `alpha-peg-tool-${toolIdx++}`,
+        label: 'Pegboard Tool',
+        center: [center.x, center.y, center.z],
+        radius,
+        parts,
+      });
     });
-    return parts;
+
+    return {
+      staticParts: mergeByMat(staticEntries),
+      tools: toolList,
+    };
   }, [gltf]);
 
   return (
-    <group position={position} rotation={rotation} scale={scale} name="alpha-tool-workbench-glb">
-      {mergedParts.map((p) => (
+    <group ref={benchRef} position={position} rotation={rotation} scale={scale} name="alpha-tool-workbench-glb">
+      {staticParts.map((p) => (
         <mesh
           key={p.key}
           geometry={p.geometry}
@@ -89,6 +241,10 @@ function AlphaToolWorkbenchInner({
           castShadow={!p.material.transparent}
           receiveShadow
         />
+      ))}
+
+      {tools.map((tool) => (
+        <PickablePegboardTool key={tool.id} tool={tool} benchGroupRef={benchRef} />
       ))}
     </group>
   );

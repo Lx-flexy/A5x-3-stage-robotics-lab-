@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { BetaElectronicsWorkbenchGLB } from '../../objects/BetaElectronicsWorkbenchGLB';
+import { InteractiveDrawerCabinet } from '../../objects/InteractiveDrawerCabinet';
 import { getSharedWallPaintMaterial } from '../../campus/wallPaintMaterial';
 import {
   getBetaLogoTexture,
@@ -384,23 +385,15 @@ export function BetaLeftWall() {
           </group>
         ))}
 
-        {/* MIDDLE LEVEL (Y = 1.10m): 24-Drawer Modular Parts Cabinet */}
-        <group position={[0, 1.30, 0]}>
-          <mesh castShadow>
-            <boxGeometry args={[0.42, 0.36, 0.88]} />
-            <meshStandardMaterial color="#1E293B" roughness={0.5} />
-          </mesh>
-          {/* Front Face with 24 Drawers Matrix & Labels */}
-          <mesh position={[0.211, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-            <planeGeometry args={[0.86, 0.34]} />
-            <meshBasicMaterial map={drawerTexture} toneMapped={false} />
-          </mesh>
-          {/* 2 Drawers Pulled Out Slightly */}
-          <mesh position={[0.25, 0.05, -0.15]} castShadow>
-            <boxGeometry args={[0.08, 0.06, 0.12]} />
-            <meshStandardMaterial color="#334155" roughness={0.4} />
-          </mesh>
-        </group>
+        {/* MIDDLE LEVEL (Y = 1.30m): Interactive 6-Drawer Component Cabinet */}
+        <InteractiveDrawerCabinet
+          idPrefix="beta-elec"
+          position={[0, 1.30, 0]}
+          rotation={[0, Math.PI / 2, 0]}
+          width={0.86}
+          height={0.36}
+          depth={0.40}
+        />
 
         {/* LOWER LEVELS (Y = 0.65m, 0.20m): Breadboards Rack, Stacked PCBs & Bench PSU */}
         <group position={[0, 0.77, -0.22]}>

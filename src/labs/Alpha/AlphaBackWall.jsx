@@ -8,6 +8,7 @@ import { AlphaLabStorageShelfGLB } from '../../objects/AlphaLabStorageShelfGLB';
 import { AlphaWhiteboardGLB } from '../../objects/AlphaWhiteboardGLB';
 import { AlphaMetalWoodShelfGLB } from '../../objects/AlphaMetalWoodShelfGLB';
 import { AlphaPlantPotGLB } from '../../objects/AlphaPlantPotGLB';
+import { AlphaLaptopGLB } from '../../objects/AlphaLaptopGLB';
 
 /**
  * Lab Alpha Feature Back Wall (Teaching Wall) - Revision 5
@@ -95,24 +96,8 @@ export function AlphaBackWall() {
       <group position={[8.0, 0, 1.45]}>
         <AlphaFrontDeskGLB position={[0, 0, 0]} width={2.8} height={0.74} depth={0.72} />
 
-        {/* Laptop with screen on */}
-        <group position={[0.45, 0.74, 0.02]}>
-          {/* Base */}
-          <mesh castShadow>
-            <boxGeometry args={[0.34, 0.012, 0.24]} />
-            <meshStandardMaterial color="#94A3B8" metalness={0.9} roughness={0.2} />
-          </mesh>
-          {/* Open Screen tilted back */}
-          <mesh position={[0, 0.12, -0.11]} rotation={[-0.24, 0, 0]}>
-            <boxGeometry args={[0.34, 0.22, 0.008]} />
-            <meshStandardMaterial color="#1E293B" metalness={0.8} roughness={0.2} />
-          </mesh>
-          {/* Glowing display */}
-          <mesh position={[0, 0.12, -0.105]} rotation={[-0.24, 0, 0]}>
-            <planeGeometry args={[0.32, 0.2]} />
-            <meshStandardMaterial color="#60A5FA" emissive="#60A5FA" emissiveIntensity={1.5} />
-          </mesh>
-        </group>
+        {/* Interactive MacBook Pro GLB (G = Open/Close Lid, F = Move anywhere) */}
+        <AlphaLaptopGLB position={[0.45, 0.74, 0.02]} rotation={[0, Math.PI, 0]} scale={1.15} />
 
         {/* Unified Ergonomic Black Mesh Office Chair behind desk (Facing +Z towards students) */}
         <ErgonomicChair position={[0, 0, -0.55]} rotation={[0, Math.PI, 0]} />
