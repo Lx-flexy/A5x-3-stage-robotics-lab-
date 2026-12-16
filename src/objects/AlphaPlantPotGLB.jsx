@@ -1,8 +1,9 @@
-import React, { Suspense, useMemo } from 'react';
+import React, { Suspense, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { simplifyMergedGeometry } from './geometryOptimizer';
+
+const PLANT_GLB_URL = '/models/plant_pot_textured.glb';
 
 function normalizeForMerge(geom) {
   const g = geom.index ? geom.toNonIndexed() : geom.clone();
@@ -19,10 +20,10 @@ function normalizeForMerge(geom) {
   return g;
 }
 
-function AlphaPlantPotGLBInner({ position = [0, 0, 0], rotation = [0, 0, 0], scale = 1 }) {
-  const { scene } = useGLTF('/models/plant_pot_textured.glb');
+function useMergedPlantParts() {
+  const { scene } = useGLTF(PLANT_GLB_URL);
 
-  const mergedParts = useMemo(() => {
+  return useMemo(() => {
     const groups = new Map();
     scene.updateMatrixWorld(true);
 
@@ -42,13 +43,17 @@ function AlphaPlantPotGLBInner({ position = [0, 0, 0], rotation = [0, 0, 0], sca
 
     const parts = [];
     for (const { key, material, geometries } of groups.values()) {
-      const merged = simplifyMergedGeometry(mergeGeometries(geometries, false), 0.15);
+      const merged = mergeGeometries(geometries, false);
       geometries.forEach((g) => g.dispose());
       if (!merged) continue;
       parts.push({ key, geometry: merged, material });
     }
     return parts;
   }, [scene]);
+}
+
+function AlphaPlantPotGLBInner({ position = [0, 0, 0], rotation = [0, 0, 0], scale = 1 }) {
+  const mergedParts = useMergedPlantParts();
 
   return (
     <group position={position} rotation={rotation} scale={scale}>
@@ -72,4 +77,55 @@ export function AlphaPlantPotGLB(props) {
   );
 }
 
-useGLTF.preload('/models/plant_pot_textured.glb');
+function InstancedAlphaPlantsInner({ plants = [] }) {
+  const parts = useMergedPlantParts();
+  const count = plants.length;
+  const meshRefs = useRef([]);
+
+  useLayoutEffect(() => {
+    if (count === 0) return;
+    const dummy = new THREE.Object3D();
+
+    for (let mIdx = 0; mIdx < parts.length; mIdx++) {
+      const inst = meshRefs.current[mIdx];
+      if (!inst) continue;
+
+      plants.forEach((p, i) => {
+        const sc = p.scale ?? 1;
+        dummy.position.set(p.x, p.y ?? 0, p.z);
+        dummy.rotation.set(0, p.rotY ?? 0, 0);
+        dummy.scale.set(sc, sc, sc);
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+      });
+      inst.instanceMatrix.needsUpdate = true;
+    }
+  }, [parts, plants, count]);
+
+  if (count === 0) return null;
+
+  return (
+    <group name="instanced-glb-plants">
+      {parts.map((part, idx) => (
+        <instancedMesh
+          key={`${part.key}-${count}`}
+          ref={(el) => {
+            meshRefs.current[idx] = el;
+          }}
+          args={[part.geometry, part.material, count]}
+          receiveShadow
+        />
+      ))}
+    </group>
+  );
+}
+
+export const InstancedAlphaPlantsGLB = React.memo(function InstancedAlphaPlantsGLB({ plants = [] }) {
+  return (
+    <Suspense fallback={null}>
+      <InstancedAlphaPlantsInner plants={plants} />
+    </Suspense>
+  );
+});
+
+useGLTF.preload(PLANT_GLB_URL);

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { InstancedErgonomicChairs } from '../../objects/ErgonomicChair';
 import { ConferenceTableGLB } from '../../objects/ConferenceTableGLB';
-import { AlphaPlantPotGLB } from '../../objects/AlphaPlantPotGLB';
+import { InstancedAlphaPlantsGLB } from '../../objects/AlphaPlantPotGLB';
 
 /**
  * Lab Alpha Seating: 2 Long Conference Tables (left & right of center aisle)
@@ -36,8 +36,8 @@ export function AlphaSeating() {
       });
 
       // Two small potted plants along the center power strip of each conference table
-      plantList.push([tx, 0.751, centerZ - 1.35]);
-      plantList.push([tx, 0.751, centerZ + 1.35]);
+      plantList.push({ x: tx, y: 0.751, z: centerZ - 1.35, scale: 0.18 });
+      plantList.push({ x: tx, y: 0.751, z: centerZ + 1.35, scale: 0.18 });
     });
 
     return {
@@ -58,13 +58,7 @@ export function AlphaSeating() {
         />
       ))}
 
-      {plants.map((pos, idx) => (
-        <AlphaPlantPotGLB
-          key={`alpha-conf-plant-${idx}`}
-          position={pos}
-          scale={0.18}
-        />
-      ))}
+      <InstancedAlphaPlantsGLB plants={plants} />
 
       <InstancedErgonomicChairs chairs={chairs} />
     </group>
