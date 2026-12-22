@@ -13,6 +13,8 @@ import { LaptopController } from '../controls/LaptopController';
 import { MobileControls } from '../controls/MobileControls';
 import { InteractionHUD } from '../controls/Interaction';
 import { ChairHUD } from '../components/HUD/ChairHUD';
+import { EnterVRButton, VRErrorBanner, VRStatusChip } from '../components/VR/EnterVRButton';
+import { VRSessionRig } from '../vr/VRSessionRig';
 import { EquipmentModal } from '../components/Panels/EquipmentModal';
 import { CampusMapModal } from '../components/Panels/CampusMapModal';
 import { Minimap } from '../components/Minimap/Minimap';
@@ -20,14 +22,14 @@ import { PauseMenu } from '../components/UI/PauseMenu';
 import { SettingsModal } from '../components/UI/SettingsModal';
 import { NeuIconButton, NeuSegmented, KeyCap } from '../components/UI/NeuComponents';
 import { PerformanceStats } from '../components/Dev/PerformanceStats';
-import { 
-  Footprints, 
-  Eye, 
-  Compass, 
-  Map, 
-  Menu, 
-  Sliders, 
-  DoorOpen 
+import {
+  Footprints,
+  Eye,
+  Compass,
+  Map,
+  Menu,
+  Sliders,
+  DoorOpen
 } from 'lucide-react';
 import { soundManager } from '../utils/soundEffects';
 
@@ -160,6 +162,7 @@ export default function CampusPage() {
   };
 
   const requestPointerLock = () => {
+    if (useStore.getState().isVRMode) return;
     if (viewMode === 'firstPerson' && !activeInteraction && !isMapOpen && !isPauseOpen && !isSettingsOpen && canvasRef.current) {
       canvasRef.current.requestPointerLock?.();
     }
@@ -280,8 +283,10 @@ export default function CampusPage() {
           />
         </div>
 
-        {/* Top-Right: Three round icon buttons (Map, Settings, Menu) */}
+        {/* Top-Right: Dedicated ENTER VR button + Map, Settings, Menu */}
         <div className="flex items-center space-x-2.5 pointer-events-auto">
+          <VRStatusChip />
+          <EnterVRButton />
           <NeuIconButton
             icon={Map}
             tooltip="Campus Map (M)"
@@ -306,6 +311,9 @@ export default function CampusPage() {
         </div>
       </header>
 
+      {/* WebXR Availability / Error Notice */}
+      <VRErrorBanner />
+
       {/* Door Activity Toast (Quiet & Non-Intrusive) */}
       {doorToast && (
         <div className="absolute top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none animate-fade-in">
@@ -319,15 +327,15 @@ export default function CampusPage() {
       {/* ======================================================== */}
       {/* 2. 3D WEBGL CANVAS (Hero Layer) */}
       {/* ======================================================== */}
-      <div 
+      <div
         className="flex-1 w-full h-full cursor-crosshair"
         onClick={requestPointerLock}
         ref={(el) => {
           if (el) canvasRef.current = el.querySelector('canvas');
         }}
       >
-        <Canvas 
-          shadows={quality !== 'low'} 
+        <Canvas
+          shadows={quality !== 'low'}
           dpr={quality === 'low' ? 1.0 : quality === 'medium' ? [1, 1.25] : [1, 1.5]}
           gl={{
             powerPreference: 'high-performance',
@@ -339,7 +347,7 @@ export default function CampusPage() {
           <AdaptiveDpr pixelated />
           <PerformanceMonitor onDecline={() => setQuality('low')} />
           <ControlledCamera viewMode={viewMode} currentPresetKey={activePreset} />
-          
+
           <color attach="background" args={['#B8D7F5']} />
           <fog attach="fog" args={['#C8DBEE', 45, 125]} />
 
@@ -367,6 +375,9 @@ export default function CampusPage() {
 
           {/* Interactive MacBook Pro Lid & Placement Controller */}
           <LaptopController />
+
+          {/* Meta Quest WebXR Session, Controllers, Hand Tracking & 3D Spatial UI */}
+          <VRSessionRig />
         </Canvas>
       </div>
 
@@ -403,6 +414,10 @@ export default function CampusPage() {
             <span>F move chair</span>
             <span>·</span>
             <span>G sit</span>
+            <span>·</span>
+            <span>Ctrl crouch</span>
+            <span>·</span>
+            <span>Space jump</span>
           </div>
         ) : (
           <div />

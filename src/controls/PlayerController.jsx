@@ -25,6 +25,11 @@ export function PlayerController({ isLocked, onLock, onUnlock }) {
   const lastZoneId = useRef(null);
   const wasSeatedRef = useRef(false);
   const preSitPosRef = useRef(null);
+  const isCrouchingRef = useRef(false);
+  const currentEyeHeightRef = useRef(1.65);
+  const jumpOffsetRef = useRef(0);
+  const velYRef = useRef(0);
+  const wasJumpPressedRef = useRef(false);
 
   const mouseSensitivity = 0.0020;
   const eyeHeight = 1.65;
@@ -98,6 +103,20 @@ export function PlayerController({ isLocked, onLock, onUnlock }) {
     window.addEventListener('keydown', handleDevCameraKey);
     return () => window.removeEventListener('keydown', handleDevCameraKey);
   }, [viewMode, camera]);
+
+  // Crouch toggle on Ctrl (ControlLeft / ControlRight)
+  useEffect(() => {
+    const onCrouchKey = (e) => {
+      if (e.repeat) return;
+      if (e.code === 'ControlLeft' || e.code === 'ControlRight') {
+        const s = useStore.getState();
+        if (s.viewMode !== 'firstPerson' || s.seatedChairId || s.activeInteraction) return;
+        isCrouchingRef.current = !isCrouchingRef.current;
+      }
+    };
+    window.addEventListener('keydown', onCrouchKey);
+    return () => window.removeEventListener('keydown', onCrouchKey);
+  }, []);
 
   // Dev Shortcut: Key O runs the overlap checker
   useEffect(() => {
@@ -193,6 +212,9 @@ export function PlayerController({ isLocked, onLock, onUnlock }) {
 
   // Main Movement & Sliding Collision Loop
   useFrame((_, delta) => {
+    const storeState = useStore.getState();
+    if (storeState.isVRMode) return;
+
     if (viewMode !== 'firstPerson') {
       if (avatarRef.current) {
         avatarRef.current.position.set(posRef.current.x, 0.9, posRef.current.z);
@@ -201,7 +223,6 @@ export function PlayerController({ isLocked, onLock, onUnlock }) {
     }
 
     const dt = Math.min(delta, 0.05);
-    const storeState = useStore.getState();
 
     // Seated Chair Mode: smooth seated eye-level camera + free mouse look
     if (storeState.seatedChairId) {
@@ -232,7 +253,41 @@ export function PlayerController({ isLocked, onLock, onUnlock }) {
     }
 
     const keys = inputManager.keys;
-    const speed = keys.sprint ? 5.6 : 3.4;
+
+    // Handle Space (stand up if crouched, otherwise jump if grounded)
+    if (keys.jump) {
+      if (!wasJumpPressedRef.current) {
+        wasJumpPressedRef.current = true;
+        if (isCrouchingRef.current) {
+          isCrouchingRef.current = false;
+        } else if (jumpOffsetRef.current <= 0.001) {
+          velYRef.current = 4.6;
+        }
+      }
+    } else {
+      wasJumpPressedRef.current = false;
+    }
+
+    // Smooth crouch eye height & jump vertical arc
+    const targetEyeY = isCrouchingRef.current ? 1.05 : eyeHeight;
+    currentEyeHeightRef.current = THREE.MathUtils.damp(
+      currentEyeHeightRef.current,
+      targetEyeY,
+      12,
+      dt
+    );
+
+    if (jumpOffsetRef.current > 0 || velYRef.current > 0) {
+      velYRef.current -= 13.5 * dt;
+      jumpOffsetRef.current += velYRef.current * dt;
+      if (jumpOffsetRef.current <= 0) {
+        jumpOffsetRef.current = 0;
+        velYRef.current = 0;
+      }
+    }
+
+    const activeEyeY = currentEyeHeightRef.current + jumpOffsetRef.current;
+    const speed = isCrouchingRef.current ? 2.1 : keys.sprint ? 5.6 : 3.4;
 
     let moveX = 0;
     let moveZ = 0;
@@ -304,17 +359,17 @@ export function PlayerController({ isLocked, onLock, onUnlock }) {
     );
 
     posRef.current.x = finalX;
-    posRef.current.y = eyeHeight;
+    posRef.current.y = activeEyeY;
     posRef.current.z = finalZ;
 
-    camera.position.set(finalX, eyeHeight, finalZ);
+    camera.position.set(finalX, activeEyeY, finalZ);
 
     // 3. Non-reactive store sync and throttled room/zone detection (10 Hz)
     syncTimer.current += dt;
     if (syncTimer.current >= 0.1) {
       syncTimer.current = 0;
 
-      storeState.syncPlayerPose(finalX, eyeHeight, finalZ, euler.current.y);
+      storeState.syncPlayerPose(finalX, activeEyeY, finalZ, euler.current.y);
 
       const location = collisionSystem.detectLocation(finalX, finalZ);
       if (location.labId !== lastLabId.current) {

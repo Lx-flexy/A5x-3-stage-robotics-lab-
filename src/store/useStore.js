@@ -60,6 +60,18 @@ export const useStore = create((set, get) => ({
   showCeiling: true,
   setShowCeiling: (showCeiling) => set({ showCeiling }),
 
+  // WebXR / Meta Quest VR state
+  isVRMode: false,
+  vrSupported: null, // null = unchecked, true/false
+  vrError: null,
+  vrMenuOpen: true,
+  vrEquipmentId: null,
+  setVRMode: (isVRMode) => set({ isVRMode }),
+  setVRSupported: (vrSupported) => set({ vrSupported }),
+  setVRError: (vrError) => set({ vrError }),
+  setVRMenuOpen: (vrMenuOpen) => set({ vrMenuOpen }),
+  setVREquipmentId: (vrEquipmentId) => set({ vrEquipmentId }),
+
   // Active interaction modal / info
   activeInteraction: null,
   setActiveInteraction: (item) => set({ activeInteraction: item }),

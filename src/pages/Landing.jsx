@@ -13,6 +13,9 @@ import {
   Glasses
 } from 'lucide-react';
 import { NeuButton, NeuCard, Chip } from '../components/UI/NeuComponents';
+import { EnterVRButton, VRErrorBanner } from '../components/VR/EnterVRButton';
+import { checkWebXRSupport } from '../vr/webxrManager';
+import { useStore } from '../store/useStore';
 import { CAMPUS_CONFIG } from '../data/config';
 
 export default function Landing() {
@@ -26,8 +29,22 @@ export default function Landing() {
     document.getElementById('labs-overview')?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const handleEnterVRFromLanding = async () => {
+    const supported = await checkWebXRSupport();
+    if (!supported) {
+      useStore
+        .getState()
+        .setVRError(
+          'VR mode is not supported on this device. Please open this website using Meta Quest Browser.'
+        );
+      return;
+    }
+    navigate('/campus');
+  };
+
   return (
     <div className="min-h-screen bg-[#E9EEF5] text-[#071B3A] flex flex-col font-sans selection:bg-[#1677FF] selection:text-white">
+      <VRErrorBanner />
       {/* 1. TOP NAVIGATION BAR */}
       <nav className="fixed top-0 left-0 right-0 z-40 bg-[#F1F4F8]/85 backdrop-blur-md border-b border-[rgba(7,27,58,0.06)] px-8 py-3.5 flex items-center justify-between shadow-sm">
         <div className="flex items-center space-x-3">
@@ -47,14 +64,17 @@ export default function Landing() {
           <a href="#equipment" className="hover:text-[#1677FF] transition-colors">Equipment</a>
         </div>
 
-        <NeuButton
-          variant="primary"
-          size="sm"
-          icon={ArrowRight}
-          onClick={handleEnterCampus}
-        >
-          Enter 3D Campus
-        </NeuButton>
+        <div className="flex items-center space-x-3">
+          <EnterVRButton onBeforeEnter={handleEnterVRFromLanding} />
+          <NeuButton
+            variant="primary"
+            size="sm"
+            icon={ArrowRight}
+            onClick={handleEnterCampus}
+          >
+            Enter 3D Campus
+          </NeuButton>
+        </div>
       </nav>
 
       {/* 2. HERO SECTION */}

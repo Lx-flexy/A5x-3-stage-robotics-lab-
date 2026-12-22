@@ -31,8 +31,12 @@ export function ToolHandController() {
 
   const rayOrigin = useMemo(() => new THREE.Vector3(), []);
   const rayDir = useMemo(() => new THREE.Vector3(), []);
-  const handOffset = useMemo(() => new THREE.Vector3(0.30, -0.22, -0.46), []);
+  const handOffset = useMemo(() => new THREE.Vector3(0.28, -0.20, -0.44), []);
+  // Snug palm/finger grip offset in Wrist_R local space so tools sit inside the closed fingers
+  const palmOffset = useMemo(() => new THREE.Vector3(0.012, -0.012, 0.052), []);
+  const localPalm = useMemo(() => new THREE.Vector3(), []);
   const tmpPos = useMemo(() => new THREE.Vector3(), []);
+  const tmpQuat = useMemo(() => new THREE.Quaternion(), []);
   const raycaster = useMemo(() => new THREE.Raycaster(), []);
   const centerNdc = useMemo(() => new THREE.Vector2(0, 0), []);
 
@@ -125,21 +129,45 @@ export function ToolHandController() {
       return;
     }
 
-    // 1. Update first-person held tool transform in camera space
+    // 1. Update first-person held tool transform (attached to Wrist_R bone when FPS arms are loaded)
     if (handGroupRef.current) {
       if (toolRegistry.heldId && heldTool) {
         handGroupRef.current.visible = true;
-        swayTimerRef.current += dt;
-        const bobY = Math.sin(swayTimerRef.current * 2.4) * 0.006;
-        const bobX = Math.cos(swayTimerRef.current * 1.2) * 0.004;
-        const drawPush = isDrawingRef.current ? -0.05 : 0;
+        const wristR = typeof window !== 'undefined' ? window.__fpsWristR : null;
+        if (wristR) {
+          wristR.updateWorldMatrix(true, false);
+          wristR.getWorldPosition(tmpPos);
+          wristR.getWorldQuaternion(tmpQuat);
+          const pushZ = isDrawingRef.current ? 0.03 : 0;
+          const isBoardItem =
+            heldTool.toolKind === 'marker' || heldTool.toolKind === 'eraser';
+          const gx = isBoardItem ? 0.018 : palmOffset.x;
+          const gy = isBoardItem ? -0.008 : palmOffset.y;
+          const gz = (isBoardItem ? 0.062 : palmOffset.z) + pushZ;
 
-        tmpPos.set(handOffset.x + bobX, handOffset.y + bobY, handOffset.z + drawPush);
-        tmpPos.applyQuaternion(camera.quaternion).add(camera.position);
-        handGroupRef.current.position.copy(tmpPos);
-        handGroupRef.current.quaternion.copy(camera.quaternion);
-        handGroupRef.current.rotateY(-0.35);
-        handGroupRef.current.rotateX(0.12);
+          localPalm.set(gx, gy, gz).applyQuaternion(tmpQuat);
+          handGroupRef.current.position.copy(tmpPos).add(localPalm);
+          handGroupRef.current.quaternion.copy(tmpQuat);
+          if (isBoardItem) {
+            handGroupRef.current.rotateY(Math.PI * 0.5);
+            handGroupRef.current.rotateZ(-0.25);
+          } else {
+            handGroupRef.current.rotateY(Math.PI * 0.55);
+            handGroupRef.current.rotateX(0.18);
+          }
+        } else {
+          swayTimerRef.current += dt;
+          const bobY = Math.sin(swayTimerRef.current * 2.4) * 0.006;
+          const bobX = Math.cos(swayTimerRef.current * 1.2) * 0.004;
+          const drawPush = isDrawingRef.current ? -0.05 : 0;
+
+          tmpPos.set(handOffset.x + bobX, handOffset.y + bobY, handOffset.z + drawPush);
+          tmpPos.applyQuaternion(camera.quaternion).add(camera.position);
+          handGroupRef.current.position.copy(tmpPos);
+          handGroupRef.current.quaternion.copy(camera.quaternion);
+          handGroupRef.current.rotateY(-0.35);
+          handGroupRef.current.rotateX(0.12);
+        }
       } else {
         handGroupRef.current.visible = false;
       }
@@ -243,7 +271,12 @@ export function ToolHandController() {
     }
   });
 
-  const handScale = heldTool?.handScale ?? 0.62;
+  const handScale =
+    heldTool?.toolKind === 'marker' || heldTool?.toolKind === 'eraser'
+      ? 0.95
+      : heldTool
+        ? 0.48
+        : 0.48;
 
   return (
     <>
