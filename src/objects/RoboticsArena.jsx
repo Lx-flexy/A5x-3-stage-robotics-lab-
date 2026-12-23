@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { useStore } from '../store/useStore';
 import { Text } from '@react-three/drei';
 
 /**
@@ -16,8 +17,10 @@ export function RoboticsArena({ position = [53.0, 0, 6.0] }) {
   const rover2Ref = useRef();
   const rover3Ref = useRef();
 
-  // Animate AMR prototype robots moving dynamically along the track
+  // Animate AMR prototype robots moving dynamically along the track (paused when outside Gamma)
   useFrame(({ clock }) => {
+    const lab = useStore.getState().activeLabId;
+    if (lab !== 'gamma' && lab !== 'gamma-arena') return;
     const t = clock.getElapsedTime();
     if (lidarRef1.current) lidarRef1.current.rotation.y = t * 7;
     if (lidarRef2.current) lidarRef2.current.rotation.y = t * 6;

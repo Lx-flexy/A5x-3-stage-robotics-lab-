@@ -19,13 +19,13 @@ export function LoadingScreen() {
     }
   }, [active, progress, total, dismissed]);
 
-  // Safety fallback if no tracked loader fires within 2.5s or network stalls > 15s
+  // Safety fallback: only dismiss if no loader ever starts within 8s, or hard cap at 35s
   useEffect(() => {
     if (dismissed) return;
     const t = setTimeout(() => {
       if (!sawActiveRef.current) setDismissed(true);
-    }, 2500);
-    const hardTimeout = setTimeout(() => setDismissed(true), 15000);
+    }, 8000);
+    const hardTimeout = setTimeout(() => setDismissed(true), 35000);
     return () => {
       clearTimeout(t);
       clearTimeout(hardTimeout);

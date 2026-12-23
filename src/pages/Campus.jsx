@@ -22,7 +22,6 @@ import { PauseMenu } from '../components/UI/PauseMenu';
 import { SettingsModal } from '../components/UI/SettingsModal';
 import { NeuIconButton, NeuSegmented, KeyCap } from '../components/UI/NeuComponents';
 import { PerformanceStats } from '../components/Dev/PerformanceStats';
-import { LoadingScreen } from '../components/UI/LoadingScreen';
 import {
   Footprints,
   Eye,
@@ -448,8 +447,6 @@ export default function CampusPage() {
         onResume={() => setIsPauseOpen(false)}
         onOpenMap={() => setIsMapOpen(true)}
       />
-
-      <LoadingScreen />
     </div>
   );
 }

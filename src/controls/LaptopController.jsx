@@ -181,7 +181,9 @@ export function LaptopController() {
       const nRotY = THREE.MathUtils.damp(l.rotY, targetRotY, 14, dt);
 
       laptopRegistry.moveLaptop(l.id, nx, ny, nz, nRotY);
-      store.setLaptopUIState(l.id, l.id, l.isOpen, canPlace);
+      if (store.heldLaptopId !== l.id || store.laptopCanPlace !== canPlace || store.laptopIsOpen !== l.isOpen) {
+        store.setLaptopUIState(l.id, l.id, l.isOpen, canPlace);
+      }
 
       if (ringRef.current) {
         if (surface) {
