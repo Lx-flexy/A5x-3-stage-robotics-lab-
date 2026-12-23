@@ -26,9 +26,44 @@ const LabGamma = lazy(() =>
  * - Streams rooms part-by-part like a game: Shell/Plaza first -> Alpha -> Beta -> Gamma on proximity.
  * - Keeps mounted rooms cached and hides non-adjacent rooms via `visible` for instant transitions.
  */
-function RoomVisibilityController({ rooftopRef, plazaRef, alphaRef, betaRef, gammaRef }) {
-  const { camera } = useThree();
+function RoomVisibilityController({ rooftopRef, plazaRef, alphaRef, betaRef, gammaRef, mountBeta, mountGamma }) {
+  const { camera, gl, scene } = useThree();
   const tmpDir = useMemo(() => new THREE.Vector3(), []);
+  const compiledBetaRef = useRef(false);
+  const compiledGammaRef = useRef(false);
+
+  // Precompile Beta & Gamma shaders asynchronously once staggered mounting & Suspense settle
+  useEffect(() => {
+    if (!mountBeta || compiledBetaRef.current) return;
+    const t = setTimeout(() => {
+      const grp = betaRef.current;
+      if (grp && !compiledBetaRef.current && typeof gl.compileAsync === 'function') {
+        compiledBetaRef.current = true;
+        const prev = grp.visible;
+        grp.visible = true;
+        const p = gl.compileAsync(grp, camera, scene);
+        grp.visible = prev;
+        p.catch(() => {});
+      }
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [mountBeta, betaRef, gl, camera, scene]);
+
+  useEffect(() => {
+    if (!mountGamma || compiledGammaRef.current) return;
+    const t = setTimeout(() => {
+      const grp = gammaRef.current;
+      if (grp && !compiledGammaRef.current && typeof gl.compileAsync === 'function') {
+        compiledGammaRef.current = true;
+        const prev = grp.visible;
+        grp.visible = true;
+        const p = gl.compileAsync(grp, camera, scene);
+        grp.visible = prev;
+        p.catch(() => {});
+      }
+    }, 2000);
+    return () => clearTimeout(t);
+  }, [mountGamma, gammaRef, gl, camera, scene]);
 
   useFrame(() => {
     const s = useStore.getState();
@@ -106,10 +141,8 @@ export const Campus = React.memo(function Campus() {
   const isBetaVisible = isOverview || activeLabId === 'alpha' || activeLabId === 'beta' || activeLabId === 'gamma';
   const isGammaVisible = isOverview || activeLabId === 'beta' || activeLabId === 'gamma' || activeLabId === 'gamma-arena';
 
-  // Progressive mount latches: once a room streams in, keep it mounted & toggle `visible`
-  const [mountAlpha, setMountAlpha] = useState(
-    () => isOverview || activeLabId === 'alpha' || activeLabId === 'beta'
-  );
+  // Progressive mount latches: keep LoadingScreen fast, then stream Beta/Gamma in background
+  const [mountAlpha] = useState(true);
   const [mountBeta, setMountBeta] = useState(
     () => isOverview || activeLabId === 'beta' || activeLabId === 'gamma'
   );
@@ -117,37 +150,34 @@ export const Campus = React.memo(function Campus() {
     () => isOverview || activeLabId === 'gamma' || activeLabId === 'gamma-arena'
   );
 
-  // Stagger Alpha slightly after exterior spawn so initial frame renders immediately
-  useEffect(() => {
-    if (mountAlpha) return;
-    const t = setTimeout(() => setMountAlpha(true), 250);
-    return () => clearTimeout(t);
-  }, [mountAlpha]);
-
-  // Stream Beta only when approaching/entering Alpha or Overview (deferred 500ms)
   useEffect(() => {
     if (mountBeta) return;
-    if (isOverview || activeLabId === 'beta' || activeLabId === 'gamma') {
+    if (isOverview || activeLabId === 'alpha' || activeLabId === 'beta' || activeLabId === 'gamma') {
       setMountBeta(true);
       return;
     }
-    if (activeLabId === 'alpha') {
-      const t = setTimeout(() => setMountBeta(true), 500);
+    const startWarm = () => setTimeout(() => setMountBeta(true), 150);
+    if (typeof window !== 'undefined' && window.__a5xInitialLoaded) {
+      const t = startWarm();
       return () => clearTimeout(t);
     }
+    window.addEventListener('a5x-initial-loaded', startWarm, { once: true });
+    return () => window.removeEventListener('a5x-initial-loaded', startWarm);
   }, [mountBeta, activeLabId, isOverview]);
 
-  // Stream Gamma + Arena only when entering Beta/Gamma or Overview (deferred 500ms in Beta)
   useEffect(() => {
     if (mountGamma) return;
-    if (isOverview || activeLabId === 'gamma' || activeLabId === 'gamma-arena') {
+    if (isOverview || activeLabId === 'gamma' || activeLabId === 'gamma-arena' || activeLabId === 'beta') {
       setMountGamma(true);
       return;
     }
-    if (activeLabId === 'beta') {
-      const t = setTimeout(() => setMountGamma(true), 500);
+    const startWarm = () => setTimeout(() => setMountGamma(true), 1400);
+    if (typeof window !== 'undefined' && window.__a5xInitialLoaded) {
+      const t = startWarm();
       return () => clearTimeout(t);
     }
+    window.addEventListener('a5x-initial-loaded', startWarm, { once: true });
+    return () => window.removeEventListener('a5x-initial-loaded', startWarm);
   }, [mountGamma, activeLabId, isOverview]);
 
   return (
@@ -158,6 +188,8 @@ export const Campus = React.memo(function Campus() {
         alphaRef={alphaRef}
         betaRef={betaRef}
         gammaRef={gammaRef}
+        mountBeta={mountBeta}
+        mountGamma={mountGamma}
       />
       {/* 1. Consolidated Campus Lighting */}
       <Lighting />

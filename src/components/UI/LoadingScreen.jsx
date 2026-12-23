@@ -32,6 +32,14 @@ export function LoadingScreen() {
     };
   }, [dismissed]);
 
+  useEffect(() => {
+    if (!dismissed) return;
+    if (typeof window !== 'undefined') {
+      window.__a5xInitialLoaded = true;
+      window.dispatchEvent(new Event('a5x-initial-loaded'));
+    }
+  }, [dismissed]);
+
   if (dismissed) return null;
 
   const pct = Math.min(100, Math.max(0, Math.round(progress)));

@@ -1,4 +1,5 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
+import { useStore } from '../../store/useStore';
 import { BetaBackWall } from './BetaBackWall';
 import { BetaLeftWall } from './BetaLeftWall';
 import { BetaRightWall } from './BetaRightWall';
@@ -75,29 +76,57 @@ function FloorPlant({ position }) {
  *    white linear LEDs, AC cassette, blue cove perimeter), warm grey polished concrete floor.
  */
 export const LabBeta = React.memo(function LabBeta() {
+  const activeLabId = useStore((s) => s.activeLabId);
+  const viewMode = useStore((s) => s.viewMode);
+  const immediate = viewMode !== 'firstPerson' || activeLabId === 'beta' || activeLabId === 'gamma';
+  const [stage, setStage] = useState(() => (immediate ? 6 : 1));
+
+  useEffect(() => {
+    if (immediate) {
+      setStage(6);
+      return;
+    }
+    if (stage >= 6) return;
+    const t = setTimeout(() => setStage((s) => Math.min(6, s + 1)), 50);
+    return () => clearTimeout(t);
+  }, [stage, immediate]);
+
   return (
     <group name="lab-beta-content">
-      <Suspense fallback={null}>
-        <BetaCeiling />
-      </Suspense>
-      <Suspense fallback={null}>
-        <BetaBackWall />
-      </Suspense>
-      <Suspense fallback={null}>
-        <BetaLeftWall />
-      </Suspense>
-      <Suspense fallback={null}>
-        <BetaRightWall />
-      </Suspense>
-      <Suspense fallback={null}>
-        <BetaSeating />
-      </Suspense>
-
-      {/* 6. Accent Potted Floor Plants */}
-      <FloorPlant position={[21.0, 0, 0.7]} />
-      <FloorPlant position={[27.0, 0, 0.7]} />
-      <FloorPlant position={[17.0, 0, 11.2]} />
-      <FloorPlant position={[31.0, 0, 11.2]} />
+      {stage >= 1 && (
+        <Suspense fallback={null}>
+          <BetaCeiling />
+        </Suspense>
+      )}
+      {stage >= 2 && (
+        <Suspense fallback={null}>
+          <BetaBackWall />
+        </Suspense>
+      )}
+      {stage >= 3 && (
+        <Suspense fallback={null}>
+          <BetaLeftWall />
+        </Suspense>
+      )}
+      {stage >= 4 && (
+        <Suspense fallback={null}>
+          <BetaRightWall />
+        </Suspense>
+      )}
+      {stage >= 5 && (
+        <Suspense fallback={null}>
+          <BetaSeating />
+        </Suspense>
+      )}
+      {stage >= 6 && (
+        <>
+          {/* 6. Accent Potted Floor Plants */}
+          <FloorPlant position={[21.0, 0, 0.7]} />
+          <FloorPlant position={[27.0, 0, 0.7]} />
+          <FloorPlant position={[17.0, 0, 11.2]} />
+          <FloorPlant position={[31.0, 0, 11.2]} />
+        </>
+      )}
     </group>
   );
 });
