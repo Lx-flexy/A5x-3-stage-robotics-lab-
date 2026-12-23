@@ -58,36 +58,36 @@ export function BetaBackWall() {
     <group name="beta-back-wall">
       <StaticMergeGroup name="beta-back-wall-static">
       {/* 1. Full-Width Navy Vertical-Fluted Panel Wall */}
-      <mesh position={[labOffsetX + 8.0, 1.8, 0.12]} receiveShadow>
+      <mesh position={[labOffsetX + 8.0, 1.8, 0.145]} receiveShadow>
         <planeGeometry args={[16.0, 3.6]} />
         <meshStandardMaterial map={flutedTexture} roughness={0.4} metalness={0.15} />
       </mesh>
 
       {/* 2. Left Angled Feature Panel: "LAB BETA / Development Lab" */}
-      <mesh position={[labOffsetX + 1.4, 1.8, 0.14]}>
+      <mesh position={[labOffsetX + 1.4, 1.8, 0.165]}>
         <planeGeometry args={[2.4, 2.8]} />
         <meshBasicMaterial map={featurePanelTexture} toneMapped={false} />
       </mesh>
       {/* Diagonal electric-blue LED edge on the feature panel */}
-      <mesh position={[labOffsetX + 2.6, 1.8, 0.145]} rotation={[0, 0, -0.15]}>
+      <mesh position={[labOffsetX + 2.6, 1.8, 0.175]} rotation={[0, 0, -0.15]}>
         <boxGeometry args={[0.035, 3.0, 0.015]} />
         <primitive object={blueLedMaterial} />
       </mesh>
 
       {/* 3. A5X INDUSTRIES | IMPOSSIBLE ENGINEERING. Logo - raised 3D-letter look */}
       {/* Shadow offset plane (dark, slightly recessed) */}
-      <mesh position={[labOffsetX + 8.0, 3.08, 0.135]}>
+      <mesh position={[labOffsetX + 8.0, 3.08, 0.16]}>
         <planeGeometry args={[9.0, 1.1]} />
         <meshBasicMaterial color="#051225" toneMapped={false} />
       </mesh>
       {/* Main logo plane (slightly forward for 3D-letter raised effect) */}
-      <mesh position={[labOffsetX + 8.0, 3.1, 0.15]}>
+      <mesh position={[labOffsetX + 8.0, 3.1, 0.18]}>
         <planeGeometry args={[9.0, 1.1]} />
         <meshBasicMaterial map={logoTexture} transparent toneMapped={false} />
       </mesh>
 
       {/* 4. Interactive Smart Display (~2.4 x 1.4 m) */}
-      <group position={[labOffsetX + 6.4, 1.6, 0.16]}>
+      <group position={[labOffsetX + 6.4, 1.6, 0.21]}>
         {/* Thin black bezel */}
         <mesh castShadow>
           <boxGeometry args={[2.5, 1.5, 0.05]} />
@@ -106,7 +106,7 @@ export function BetaBackWall() {
       </group>
 
       {/* 5. Whiteboard (~2.4 x 1.4 m, same height, to right of smart display) */}
-      <group position={[labOffsetX + 9.4, 1.6, 0.16]}>
+      <group position={[labOffsetX + 9.4, 1.6, 0.21]}>
         {/* Silver aluminum frame */}
         <mesh castShadow>
           <boxGeometry args={[2.5, 1.5, 0.04]} />
