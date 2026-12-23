@@ -95,5 +95,3 @@ export const BetaElectronicsWorkbenchGLB = React.memo(function BetaElectronicsWo
     </Suspense>
   );
 });
-
-useGLTF.preload(WORKBENCH_GLB_URL);

@@ -33,8 +33,8 @@ export const useStore = create((set, get) => ({
     teleportNonce: state.teleportNonce + 1
   })),
 
-  // Current Lab & Zone tracking
-  activeLabId: 'alpha',
+  // Current Lab & Zone tracking (starts at exterior spawn)
+  activeLabId: 'exterior',
   activeZoneId: null,
   setActiveLabId: (labId) => set({ activeLabId: labId }),
   setActiveZoneId: (zoneId) => set({ activeZoneId: zoneId }),

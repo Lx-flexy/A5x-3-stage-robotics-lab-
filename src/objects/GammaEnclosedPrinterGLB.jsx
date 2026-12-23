@@ -229,5 +229,3 @@ export const GammaEnclosedPrinterGLB = React.memo(function GammaEnclosedPrinterG
     </Suspense>
   );
 });
-
-useGLTF.preload(PRINTER_GLB_URL);
