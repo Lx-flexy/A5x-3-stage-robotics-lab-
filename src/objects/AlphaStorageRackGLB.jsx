@@ -68,12 +68,11 @@ function SlidingGLBDrawer({ drawer, rackRef }) {
           key={`${drawer.id}-${p.key}`}
           geometry={p.geometry}
           material={p.material}
-          castShadow
           receiveShadow
         />
       ))}
       {/* 3D Drawer Tray & Component Parts revealed when slid open */}
-      <mesh position={[drawer.cx, drawer.cy - 0.008, drawer.cz - 0.095]} castShadow>
+      <mesh position={[drawer.cx, drawer.cy - 0.008, drawer.cz - 0.095]}>
         <boxGeometry args={[0.26, 0.036, 0.17]} />
         <meshStandardMaterial color="#475569" roughness={0.6} />
       </mesh>

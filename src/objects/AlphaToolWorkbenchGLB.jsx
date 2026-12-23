@@ -165,7 +165,6 @@ function PickablePegboardTool({ tool, benchGroupRef }) {
           key={`${tool.id}-${p.key}`}
           geometry={p.geometry}
           material={p.material}
-          castShadow
           receiveShadow
         />
       ))}

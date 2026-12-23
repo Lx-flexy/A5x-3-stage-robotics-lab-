@@ -186,7 +186,7 @@ function ErgonomicChairInner({ position = [0, 0, 0], rotation = [0, 0, 0], scale
   return (
     <group ref={groupRef} position={position} rotation={rotation} scale={scale}>
       {bodyGeo && <mesh geometry={bodyGeo} material={mats.blackMat} castShadow receiveShadow />}
-      {meshGeo && <mesh geometry={meshGeo} material={mats.blackMeshMat} castShadow />}
+      {meshGeo && <mesh geometry={meshGeo} material={mats.blackMeshMat} />}
       {rodGeo && <mesh geometry={rodGeo} material={mats.darkMetalMat} />}
     </group>
   );

@@ -121,7 +121,10 @@ export function RoboticsArena({ position = [53.0, 0, 6.0] }) {
             <meshBasicMaterial color="#EF4444" />
           </mesh>
         </group>
-        <pointLight position={[0, -0.02, 0]} color="#00D2FF" intensity={0.5} distance={0.8} />
+        <mesh position={[0, -0.02, 0]}>
+          <boxGeometry args={[0.26, 0.012, 0.20]} />
+          <meshStandardMaterial color="#00D2FF" emissive="#00D2FF" emissiveIntensity={2.4} toneMapped={false} />
+        </mesh>
       </group>
 
       {/* 3. Autonomous Mobile Robot 2 (AMR Rover 02 - Slalom Rover) */}
