@@ -1,4 +1,6 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useStore } from '../store/useStore';
 import { Architecture } from './Architecture';
 import { Facade } from './Facade';
@@ -24,6 +26,65 @@ const LabGamma = lazy(() =>
  * - Streams rooms part-by-part like a game: Shell/Plaza first -> Alpha -> Beta -> Gamma on proximity.
  * - Keeps mounted rooms cached and hides non-adjacent rooms via `visible` for instant transitions.
  */
+function RoomVisibilityController({ rooftopRef, plazaRef, alphaRef, betaRef, gammaRef }) {
+  const { camera } = useThree();
+  const tmpDir = useMemo(() => new THREE.Vector3(), []);
+
+  useFrame(() => {
+    const s = useStore.getState();
+    const isOverview = s.viewMode !== 'firstPerson';
+    const lab = s.activeLabId;
+    const doors = s.doorStates;
+    const px = s.playerPosition[0];
+    const pz = s.playerPosition[2];
+
+    if (isOverview) {
+      if (rooftopRef.current) rooftopRef.current.visible = true;
+      if (plazaRef.current) plazaRef.current.visible = true;
+      if (alphaRef.current) alphaRef.current.visible = true;
+      if (betaRef.current) betaRef.current.visible = true;
+      if (gammaRef.current) gammaRef.current.visible = true;
+      return;
+    }
+
+    camera.getWorldDirection(tmpDir);
+    const lookX = tmpDir.x;
+
+    // Exterior visible from exterior, Alpha (front curtain wall), or main entrance door
+    const outsideVis =
+      lab === 'exterior' ||
+      lab === 'alpha' ||
+      Boolean(doors['door-main-entrance']) ||
+      (px < 16 && pz > 8.5);
+
+    // Alpha visible from Alpha, Exterior (front curtain wall), or in Beta when near/looking at x=16 door or door open
+    const alphaVis =
+      lab === 'alpha' ||
+      lab === 'exterior' ||
+      (lab === 'beta' && (Boolean(doors['door-alpha-beta']) || px < 21.5 || lookX < -0.15));
+
+    // Beta visible from Beta, or in Alpha/Gamma when near/looking at shared glass door or door open
+    const betaVis =
+      lab === 'beta' ||
+      (lab === 'alpha' && (Boolean(doors['door-alpha-beta']) || px > 10.5 || lookX > 0.15)) ||
+      ((lab === 'gamma' || lab === 'gamma-arena') && (Boolean(doors['door-beta-gamma']) || px < 37.5 || lookX < -0.15));
+
+    // Gamma visible from Gamma/Arena, or in Beta when near/looking at x=32 glass door or door open
+    const gammaVis =
+      lab === 'gamma' ||
+      lab === 'gamma-arena' ||
+      (lab === 'beta' && (Boolean(doors['door-beta-gamma']) || px > 26.5 || lookX > 0.15));
+
+    if (rooftopRef.current) rooftopRef.current.visible = outsideVis;
+    if (plazaRef.current) plazaRef.current.visible = outsideVis;
+    if (alphaRef.current) alphaRef.current.visible = alphaVis;
+    if (betaRef.current) betaRef.current.visible = betaVis;
+    if (gammaRef.current) gammaRef.current.visible = gammaVis;
+  });
+
+  return null;
+}
+
 export const Campus = React.memo(function Campus() {
   if (typeof window !== 'undefined') {
     window.__campusRenderCount = (window.__campusRenderCount || 0) + 1;
@@ -33,6 +94,12 @@ export const Campus = React.memo(function Campus() {
   const viewMode = useStore((state) => state.viewMode);
 
   const isOverview = viewMode !== 'firstPerson';
+
+  const rooftopRef = useRef();
+  const plazaRef = useRef();
+  const alphaRef = useRef();
+  const betaRef = useRef();
+  const gammaRef = useRef();
 
   const isOutsideVisible = isOverview || activeLabId === 'exterior' || activeLabId === 'alpha';
   const isAlphaVisible = isOverview || activeLabId === 'exterior' || activeLabId === 'alpha' || activeLabId === 'beta';
@@ -85,6 +152,13 @@ export const Campus = React.memo(function Campus() {
 
   return (
     <group name="a5x-campus-complex">
+      <RoomVisibilityController
+        rooftopRef={rooftopRef}
+        plazaRef={plazaRef}
+        alphaRef={alphaRef}
+        betaRef={betaRef}
+        gammaRef={gammaRef}
+      />
       {/* 1. Consolidated Campus Lighting */}
       <Lighting />
 
@@ -99,7 +173,7 @@ export const Campus = React.memo(function Campus() {
       </Suspense>
 
       {/* 4. Rooftop Brand Board (culled when deep inside Beta/Gamma) */}
-      <group visible={isOutsideVisible}>
+      <group ref={rooftopRef} visible={isOutsideVisible}>
         <Suspense fallback={null}>
           <RooftopBrandBoard />
         </Suspense>
@@ -110,7 +184,7 @@ export const Campus = React.memo(function Campus() {
       <ZoneWallSignage />
 
       {/* 6. Outside Plaza Deck, Landscaping & Trees */}
-      <group visible={isOutsideVisible}>
+      <group ref={plazaRef} visible={isOutsideVisible}>
         <Suspense fallback={null}>
           <EntrancePlaza />
         </Suspense>
@@ -118,7 +192,7 @@ export const Campus = React.memo(function Campus() {
 
       {/* 7. Lab Alpha (Streamed chunk) */}
       {mountAlpha && (
-        <group visible={isAlphaVisible}>
+        <group ref={alphaRef} visible={isAlphaVisible}>
           <Suspense fallback={null}>
             <LabAlpha />
           </Suspense>
@@ -127,7 +201,7 @@ export const Campus = React.memo(function Campus() {
 
       {/* 8. Lab Beta (Streamed chunk on Alpha/Beta proximity) */}
       {mountBeta && (
-        <group visible={isBetaVisible}>
+        <group ref={betaRef} visible={isBetaVisible}>
           <Suspense fallback={null}>
             <LabBeta />
           </Suspense>
@@ -136,7 +210,7 @@ export const Campus = React.memo(function Campus() {
 
       {/* 9. Lab Gamma & Arena Bay (Streamed chunk on Beta/Gamma proximity) */}
       {mountGamma && (
-        <group visible={isGammaVisible}>
+        <group ref={gammaRef} visible={isGammaVisible}>
           <Suspense fallback={null}>
             <LabGamma />
           </Suspense>
