@@ -2,6 +2,19 @@ import * as THREE from 'three';
 
 const textureCache = new Map();
 
+function createCanvasTex(srcCanvas, maxDim = 1024) {
+  let target = srcCanvas;
+  if (srcCanvas.width > maxDim || srcCanvas.height > maxDim) {
+    const scale = Math.min(maxDim / srcCanvas.width, maxDim / srcCanvas.height);
+    const out = document.createElement('canvas');
+    out.width = Math.round(srcCanvas.width * scale);
+    out.height = Math.round(srcCanvas.height * scale);
+    out.getContext('2d').drawImage(srcCanvas, 0, 0, out.width, out.height);
+    target = out;
+  }
+  return new THREE.CanvasTexture(target);
+}
+
 /**
  * Beta Lab Logo Texture: "A5X INDUSTRIES | IMPOSSIBLE ENGINEERING."
  * White text on transparent background, used on navy fluted feature wall
@@ -38,7 +51,7 @@ export function getBetaLogoTexture() {
   ctx.fillText('IMPOSSIBLE', 730, 140);
   ctx.fillText('ENGINEERING.', 730, 220);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
   texture.generateMipmaps = true;
@@ -84,7 +97,7 @@ export function getBetaFeaturePanelTexture() {
   ctx.fillStyle = '#8BB8E8';
   ctx.fillText('Development Lab', 40, 300);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.anisotropy = 8;
@@ -187,7 +200,7 @@ export function getBetaSmartDisplayTexture() {
   ctx.fillStyle = '#475569';
   ctx.fillRect(400, 575, 224, 4);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.anisotropy = 8;
@@ -300,7 +313,7 @@ export function getBetaWhiteboardTexture() {
     ctx.fillText(item, 620, y);
   });
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.anisotropy = 8;
@@ -377,7 +390,7 @@ export function getBetaWallSignTexture(title, subtitle = '', icon = '') {
     ctx.fillText(subtitle, textStartX, 320);
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
@@ -411,7 +424,7 @@ export function getBetaFlutedPanelTexture() {
     ctx.fillRect(x, 0, 4, 512);
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(6, 1);
@@ -443,7 +456,7 @@ export function getBetaDeskLogoTexture() {
   ctx.textBaseline = 'middle';
   ctx.fillText('A5X', 256, 128);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   textureCache.set('beta-desk-logo', texture);
@@ -533,7 +546,7 @@ export function getCodeEditorTexture() {
     ctx.fillText(f, 16, 56 + i * 24);
   });
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.anisotropy = 8;
@@ -647,7 +660,7 @@ export function getCADViewportTexture() {
   ctx.font = '14px Inter';
   ctx.fillText('Fusion 360 — Rover Assembly v2.3', 350, 30);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.anisotropy = 8;
@@ -682,7 +695,7 @@ export function getBetaCeilingTexture() {
     ctx.fillRect(x, 0, 16, 512);
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(4, 3);
@@ -716,7 +729,7 @@ export function getBetaFloorTexture() {
     ctx.fillRect(x, y, 2 + Math.random() * 3, 1);
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(8, 6);
@@ -766,7 +779,7 @@ export function getBoardLabelTexture(name) {
   ctx.textBaseline = 'middle';
   ctx.fillText(name, 128, 68);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   textureCache.set(key, texture);
@@ -858,7 +871,7 @@ export function getBeta3DPrintingChamferSignTexture() {
   ctx.letterSpacing = '0.22em';
   ctx.fillText('PRINT · PROTOTYPE · ITERATE', 512, 255);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
@@ -917,7 +930,7 @@ export function getBetaA5XCrateTexture() {
   ctx.fillStyle = '#38BDF8';
   ctx.fill();
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   textureCache.set(key, texture);
@@ -963,7 +976,7 @@ export function getBambuScreenTexture() {
   ctx.fillText('Bed:    65°C / 65°C', 16, 140);
   ctx.fillText('File:   spiral_lattice_vase.gcode', 16, 164);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   textureCache.set(key, texture);
@@ -1011,7 +1024,7 @@ export function getCuttingMatTexture() {
   ctx.lineTo(368, 16);
   ctx.stroke();
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   textureCache.set(key, texture);
@@ -1118,7 +1131,7 @@ export function getOscilloscopeTexture() {
     ctx.fill();
   });
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   textureCache.set(key, texture);
@@ -1204,7 +1217,7 @@ export function getBenchPsuTexture() {
   ctx.fillStyle = '#16A34A';
   ctx.fill();
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   textureCache.set(key, texture);
@@ -1254,7 +1267,7 @@ export function getFunctionGeneratorTexture() {
   ctx.fillStyle = '#1E293B';
   ctx.fill();
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   textureCache.set(key, texture);
   return texture;
@@ -1294,7 +1307,7 @@ export function getBenchMultimeterTexture() {
     ctx.fillText(mode, 387 + (i % 2) * 65, 52 + Math.floor(i / 2) * 45);
   });
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   textureCache.set(key, texture);
   return texture;
@@ -1358,7 +1371,7 @@ export function getHandheldMultimeterTexture() {
     ctx.fill();
   });
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   textureCache.set(key, texture);
   return texture;
@@ -1400,7 +1413,7 @@ export function getRPi5BoxTexture() {
   ctx.fillStyle = '#C51A4A';
   ctx.fillText('8GB RAM', 128, 205);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   textureCache.set(key, texture);
   return texture;
@@ -1436,7 +1449,7 @@ export function getArduinoBoxTexture() {
   ctx.font = '700 18px Inter, sans-serif';
   ctx.fillText('UNO R4 WiFi', 128, 205);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   textureCache.set(key, texture);
   return texture;
@@ -1470,7 +1483,7 @@ export function getESP32BoxTexture() {
   ctx.fillText('DevKitC • Dual Core', 128, 150);
   ctx.fillText('Wi-Fi + BLE 5.0', 128, 185);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   textureCache.set(key, texture);
   return texture;
@@ -1532,7 +1545,7 @@ export function getDrawerCabinetTexture() {
     }
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.generateMipmaps = true;
   textureCache.set(key, texture);
   return texture;

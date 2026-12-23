@@ -2,6 +2,19 @@ import * as THREE from 'three';
 
 const textureCache = new Map();
 
+function createCanvasTex(srcCanvas, maxDim = 1024) {
+  let target = srcCanvas;
+  if (srcCanvas.width > maxDim || srcCanvas.height > maxDim) {
+    const scale = Math.min(maxDim / srcCanvas.width, maxDim / srcCanvas.height);
+    const out = document.createElement('canvas');
+    out.width = Math.round(srcCanvas.width * scale);
+    out.height = Math.round(srcCanvas.height * scale);
+    out.getContext('2d').drawImage(srcCanvas, 0, 0, out.width, out.height);
+    target = out;
+  }
+  return new THREE.CanvasTexture(target);
+}
+
 /**
  * Procedural Plaza Stone Tile Texture (1024x1024)
  * Large-format light-grey architectural stone tiles with subtle joints and noise.
@@ -56,7 +69,7 @@ export function getPlazaTilesTexture() {
     ctx.stroke();
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(16, 6);
@@ -96,7 +109,7 @@ export function getWalkwayStoneTexture() {
     ctx.stroke();
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(1, 4);
@@ -144,7 +157,7 @@ export function getA5XInlayTexture() {
   ctx.letterSpacing = '6px';
   ctx.fillText('INNOVATION COMPLEX', 256, 320);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.anisotropy = 8;
   texture.colorSpace = THREE.SRGBColorSpace;
   textureCache.set(key, texture);
@@ -239,7 +252,7 @@ export function getRooftopBrandBoardTexture() {
   ctx.letterSpacing = '6px';
   ctx.fillText('IMPOSSIBLE ENGINEERING.', 1234, 316);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.anisotropy = 8;
   texture.generateMipmaps = true;
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -328,7 +341,7 @@ export function getLabFasciaPlateTexture(labId) {
   ctx.textAlign = 'center';
   ctx.fillText(chip, chipX + chipWidth / 2, chipY + 32);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.anisotropy = 8;
   texture.colorSpace = THREE.SRGBColorSpace;
   textureCache.set(key, texture);
@@ -365,7 +378,7 @@ export function getLetterBadgeTexture(letter) {
   ctx.textBaseline = 'middle';
   ctx.fillText(letter, 128, 134);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.anisotropy = 8;
   texture.colorSpace = THREE.SRGBColorSpace;
   textureCache.set(key, texture);
@@ -458,7 +471,7 @@ export function getWayfindingTotemTexture() {
   ctx.fillStyle = '#1677FF';
   ctx.fillText('● LEVEL ACCESS ALL LABS', 256, 975);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.anisotropy = 8;
   texture.colorSpace = THREE.SRGBColorSpace;
   textureCache.set(key, texture);
@@ -500,7 +513,7 @@ export function getA5XFlagTexture() {
   ctx.letterSpacing = '4px';
   ctx.fillText('INDUSTRIES', 300, 185);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCanvasTex(canvas, 1024);
   texture.anisotropy = 8;
   texture.colorSpace = THREE.SRGBColorSpace;
   textureCache.set(key, texture);

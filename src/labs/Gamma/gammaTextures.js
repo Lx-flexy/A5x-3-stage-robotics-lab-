@@ -2,6 +2,19 @@ import * as THREE from 'three';
 
 const textureCache = new Map();
 
+function createCachedCanvasTexture(srcCanvas, maxDim = 1024) {
+  let target = srcCanvas;
+  if (srcCanvas.width > maxDim || srcCanvas.height > maxDim) {
+    const scale = Math.min(maxDim / srcCanvas.width, maxDim / srcCanvas.height);
+    const out = document.createElement('canvas');
+    out.width = Math.round(srcCanvas.width * scale);
+    out.height = Math.round(srcCanvas.height * scale);
+    out.getContext('2d').drawImage(srcCanvas, 0, 0, out.width, out.height);
+    target = out;
+  }
+  return new THREE.CanvasTexture(target);
+}
+
 export function getGammaInteractiveDisplayTexture() {
   const key = 'gamma-interactive-display-rev14';
   if (textureCache.has(key)) return textureCache.get(key);
@@ -105,7 +118,7 @@ export function getGammaInteractiveDisplayTexture() {
   ctx.roundRect(1024 - 110, 1130, 220, 5, 3);
   ctx.fill();
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   texture.minFilter = THREE.LinearFilter;
   texture.magFilter = THREE.LinearFilter;
   textureCache.set(key, texture);
@@ -203,7 +216,7 @@ export function getGammaWhiteboardStandTexture() {
 
   ctx.restore();
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   textureCache.set(key, texture);
   return texture;
 }
@@ -345,7 +358,7 @@ export function getRoboticsHexBannerTexture() {
     ctx.fillText(colTitles[idx], cx, cy + 150);
   });
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   texture.anisotropy = 8;
   textureCache.set(key, texture);
   return texture;
@@ -439,7 +452,7 @@ export function getSoccerPitchTexture() {
   ctx.beginPath(); ctx.arc(canvas.width - padX, padY, cr, Math.PI / 2, Math.PI); ctx.stroke();
   ctx.beginPath(); ctx.arc(canvas.width - padX, canvas.height - padY, cr, Math.PI, 1.5 * Math.PI); ctx.stroke();
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   texture.anisotropy = 8;
   textureCache.set(key, texture);
   return texture;
@@ -546,7 +559,7 @@ export function getRoboRaceTrackTexture() {
     ctx.fillRect(i + hzSize, canvas.height - 28, hzSize, 28);
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   texture.anisotropy = 8;
   textureCache.set(key, texture);
   return texture;
@@ -616,7 +629,7 @@ export function getLineFollowerTrackTexture() {
   ctx.textAlign = 'center';
   ctx.fillText('START', 340, 395);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   texture.anisotropy = 8;
   textureCache.set(key, texture);
   return texture;
@@ -644,7 +657,7 @@ export function getRoboSoccerSkirtTexture() {
   ctx.textAlign = 'center';
   ctx.fillText('⚽  Robo Soccer Arena', canvas.width / 2, 75);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   textureCache.set(key, texture);
   return texture;
 }
@@ -689,7 +702,7 @@ export function getRoboRaceSkirtTexture() {
   ctx.textAlign = 'center';
   ctx.fillText('🏁  Robo Race Arena', canvas.width / 2, 75);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   textureCache.set(key, texture);
   return texture;
 }
@@ -716,7 +729,7 @@ export function getLineFollowerSkirtTexture() {
   ctx.textAlign = 'center';
   ctx.fillText('∿  Line Follower Arena', canvas.width / 2, 75);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   textureCache.set(key, texture);
   return texture;
 }
@@ -749,7 +762,7 @@ export function getStartFinishBannerTexture() {
   ctx.textAlign = 'center';
   ctx.fillText('START / FINISH', canvas.width / 2, 110);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   textureCache.set(key, texture);
   return texture;
 }
@@ -773,7 +786,7 @@ export function getA5XNeonSignTexture() {
   ctx.textAlign = 'center';
   ctx.fillText('A5X', canvas.width / 2, 170);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   textureCache.set(key, texture);
   return texture;
 }
@@ -816,7 +829,7 @@ export function getGammaTeachingHeaderTexture() {
   ctx.font = '600 48px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto';
   ctx.fillText('Advanced Innovation Lab', 1185, 250);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   texture.minFilter = THREE.LinearFilter;
   texture.magFilter = THREE.LinearFilter;
   textureCache.set(key, texture);
@@ -837,7 +850,7 @@ export function getGammaCredenzaLabelTexture() {
   ctx.textAlign = 'center';
   ctx.fillText('TEACHING & LEARNING ZONE', 400, 50);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   textureCache.set(key, texture);
   return texture;
 }
@@ -862,7 +875,7 @@ export function getGammaVerticalFlutingTexture() {
     ctx.fillRect(x + 8, 0, 8, canvas.height);
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(16, 1);
@@ -956,7 +969,7 @@ export function getGammaWhiteboardTexture() {
   ctx.fillText('H-Bridge PWM Motor Driver (12V / 5A)', 600, 520);
   ctx.fillText('ESP32 SPI Bus <-> Jetson Orin', 600, 650);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   textureCache.set(key, texture);
   return texture;
 }
@@ -1034,7 +1047,7 @@ export function getGammaCodeEditorTexture() {
   ctx.fillStyle = '#E6EDF3';
   ctx.fillText('student@gamma-station-01:~/ros2_ws$ ros2 launch a5x_gamma arena_launch.py', 310, 680);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   textureCache.set(key, texture);
   return texture;
 }
@@ -1124,7 +1137,7 @@ export function getGammaCadMonitorTexture() {
   ctx.fillStyle = '#94A3B8';
   ctx.fillText('[Extrude]  [Revolve]  [Fillet]  [Shell]  [Inspect Mass: 1.84 kg]', 720, 28);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   textureCache.set(key, texture);
   return texture;
 }
@@ -1185,7 +1198,7 @@ export function getGammaVrScreenTexture() {
   ctx.fillStyle = '#38BDF8';
   ctx.fillText('FOV: 110°  |  FRAME RATE: 120 FPS  |  SPATIAL AUDIO: BINAURAL ON', 80, 160);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   textureCache.set(key, texture);
   return texture;
 }
@@ -1271,7 +1284,7 @@ export function getGammaArenaTrackTexture() {
   ctx.fillText('SLAM TEST • CHICANE • OBSTACLE AVOIDANCE', 1024, 820);
   ctx.fillText('START / FINISH', 1024, 180);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   textureCache.set(key, texture);
   return texture;
 }
@@ -1313,7 +1326,7 @@ export function getGammaCuttingMatTexture() {
   ctx.font = 'bold 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto';
   ctx.fillText('A5X PRECISION ESD WORK MAT', 30, 45);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   textureCache.set(key, texture);
   return texture;
 }
@@ -1353,7 +1366,7 @@ export function getGammaPrinterH2DTexture() {
   ctx.font = 'bold 15px monospace';
   ctx.fillText('PRINTING: CF_ROVER_CHASSIS.gcode  [84%]', 25, 275);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = createCachedCanvasTexture(canvas, 1024);
   textureCache.set(key, texture);
   return texture;
 }
