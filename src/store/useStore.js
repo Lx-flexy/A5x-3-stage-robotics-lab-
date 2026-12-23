@@ -1,13 +1,23 @@
 import { create } from 'zustand';
 import { CAMPUS_CONFIG } from '../data/config';
 
+function detectDefaultQuality() {
+  if (typeof window === 'undefined') return 'medium';
+  const saved = localStorage.getItem('a5x_quality');
+  if (saved) return saved;
+  const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || window.innerWidth < 768;
+  const lowCores = typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 4;
+  const lowMem = typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 4;
+  return (isMobile || lowCores || lowMem) ? 'low' : 'medium';
+}
+
 export const useStore = create((set, get) => ({
   // View mode: 'firstPerson', 'topDown', 'isometric'
   viewMode: 'firstPerson',
   setViewMode: (mode) => set({ viewMode: mode }),
 
-  // Quality settings: 'low', 'medium', 'high' (defaults to 'medium', saved in localStorage)
-  quality: typeof window !== 'undefined' ? (localStorage.getItem('a5x_quality') || 'medium') : 'medium',
+  // Quality settings: 'low', 'medium', 'high' (defaults to 'low' on mobile/weak devices)
+  quality: detectDefaultQuality(),
   setQuality: (quality) => {
     if (typeof window !== 'undefined') localStorage.setItem('a5x_quality', quality);
     set({ quality });

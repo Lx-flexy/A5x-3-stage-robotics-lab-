@@ -335,8 +335,9 @@ export default function CampusPage() {
         }}
       >
         <Canvas
+          key={`canvas-${quality === 'low' ? 'low' : 'aa'}`}
           shadows={quality === 'high' && !isVRMode}
-          dpr={isVRMode ? 1 : quality === 'low' ? 0.9 : quality === 'medium' ? 1.0 : [1, 1.25]}
+          dpr={isVRMode ? 1 : quality === 'low' ? 0.75 : quality === 'medium' ? 1.0 : [1, 1.5]}
           gl={{
             powerPreference: 'high-performance',
             antialias: quality !== 'low',
