@@ -89,6 +89,7 @@ function InstancedOutdoorTreesInner({ trees = [] }) {
           }}
           args={[part.geometry, part.material, count]}
           receiveShadow
+          frustumCulled={false}
         />
       ))}
     </group>

@@ -34,6 +34,16 @@ function PolishedTileFloorGLBInner({ cx = 8, cz = 6, width = 16, depth = 12, y =
       const key = srcMat ? srcMat.uuid : 'default';
 
       if (!groups.has(key)) {
+        if (srcMat) {
+          if (srcMat.map) {
+            srcMat.map.anisotropy = 4;
+            srcMat.map.generateMipmaps = true;
+            srcMat.map.minFilter = THREE.LinearMipmapLinearFilter;
+          }
+          if (srcMat.roughnessMap) {
+            srcMat.roughnessMap.anisotropy = 4;
+          }
+        }
         groups.set(key, { key, material: srcMat, geometries: [] });
       }
       groups.get(key).geometries.push(g);

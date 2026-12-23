@@ -232,9 +232,9 @@ function InstancedStudyTablesInner({ tables = [] }) {
 
   return (
     <group name="instanced-glb-study-tables">
-      {topGeo && <instancedMesh ref={topRef} args={[topGeo, mats.woodMat, count]} castShadow receiveShadow />}
-      {frameGeo && <instancedMesh ref={frameRef} args={[frameGeo, mats.frameMat, count]} castShadow />}
-      {socketGeo && <instancedMesh ref={socketRef} args={[socketGeo, mats.socketMat, count]} />}
+      {topGeo && <instancedMesh ref={topRef} args={[topGeo, mats.woodMat, count]} castShadow receiveShadow frustumCulled={false} />}
+      {frameGeo && <instancedMesh ref={frameRef} args={[frameGeo, mats.frameMat, count]} castShadow frustumCulled={false} />}
+      {socketGeo && <instancedMesh ref={socketRef} args={[socketGeo, mats.socketMat, count]} frustumCulled={false} />}
     </group>
   );
 }

@@ -2,6 +2,7 @@ import React, { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeEntriesByMaterial } from './geometryOptimizer';
 import { getWoodGrainTexture } from '../labs/Beta/betaTextures';
 import { toolRegistry } from './toolRegistry';
 
@@ -128,21 +129,7 @@ function isPegboardToolMesh(name, box) {
   return c.y >= 1.02 && c.y <= 1.96 && c.z <= -0.22 && c.z >= -0.45 && Math.abs(c.x) <= 1.62;
 }
 
-function mergeByMat(entries) {
-  const byMat = new Map();
-  for (const { geo, mat } of entries) {
-    if (!byMat.has(mat.uuid)) {
-      byMat.set(mat.uuid, { material: mat, geos: [] });
-    }
-    byMat.get(mat.uuid).geos.push(geo);
-  }
-  const parts = [];
-  byMat.forEach(({ material, geos }, key) => {
-    const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
-    if (merged) parts.push({ key, geometry: merged, material });
-  });
-  return parts;
-}
+const mergeByMat = mergeEntriesByMaterial;
 
 function PickablePegboardTool({ tool, benchGroupRef }) {
   const groupRef = useRef();

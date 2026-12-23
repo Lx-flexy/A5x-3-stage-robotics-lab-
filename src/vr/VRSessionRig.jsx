@@ -7,6 +7,9 @@ import { useStore } from '../store/useStore';
 import { collisionSystem } from '../controls/Collision';
 import { CAMPUS_CONFIG } from '../data/config';
 import { chairRegistry } from '../objects/chairRegistry';
+import { toolRegistry } from '../objects/toolRegistry';
+import { drawerRegistry } from '../objects/drawerRegistry';
+import { laptopRegistry } from '../objects/laptopRegistry';
 import { whiteboardRegistry } from '../objects/whiteboardRegistry';
 import { exitVRSession, registerXRRenderer } from './webxrManager';
 import { VRSpatialUI } from './VRSpatialUI';
@@ -19,32 +22,80 @@ const LAB_TELEPORT_SPOTS = {
   'gamma-arena': [54.0, 0, 5.5],
 };
 
+const TABLE_SURFACES = [
+  { minX: 6.6, maxX: 9.4, minZ: 1.09, maxZ: 1.81, topY: 0.74 },
+  { minX: 3.76, maxX: 5.24, minZ: 3.84, maxZ: 9.36, topY: 0.75 },
+  { minX: 10.76, maxX: 12.24, minZ: 3.84, maxZ: 9.36, topY: 0.75 },
+  { minX: 15.04, maxX: 15.80, minZ: 0.6, maxZ: 4.2, topY: 0.765 },
+  { minX: 15.03, maxX: 15.81, minZ: 8.6, maxZ: 10.8, topY: 0.75 },
+  { minX: 0.12, maxX: 0.92, minZ: 2.2, maxZ: 6.2, topY: 0.85 },
+  { minX: 22.6, maxX: 25.4, minZ: 1.1, maxZ: 1.85, topY: 0.75 },
+  { minX: 19.76, maxX: 21.24, minZ: 3.84, maxZ: 9.36, topY: 0.75 },
+  { minX: 26.76, maxX: 28.24, minZ: 3.84, maxZ: 9.36, topY: 0.75 },
+  { minX: 31.0, maxX: 31.85, minZ: 7.6, maxZ: 11.8, topY: 0.76 },
+  { minX: 35.7, maxX: 44.3, minZ: 0.05, maxZ: 0.60, topY: 0.85 },
+  { minX: 35.76, maxX: 37.24, minZ: 3.44, maxZ: 8.96, topY: 0.75 },
+  { minX: 42.76, maxX: 44.24, minZ: 3.44, maxZ: 8.96, topY: 0.75 },
+];
+
+function getTableSurfaceAt(x, z) {
+  const pad = 0.12;
+  for (let i = 0; i < TABLE_SURFACES.length; i++) {
+    const s = TABLE_SURFACES[i];
+    if (x >= s.minX + pad && x <= s.maxX - pad && z >= s.minZ + pad && z <= s.maxZ - pad) {
+      return s;
+    }
+  }
+  return null;
+}
+
 /**
- * Manages the WebXR camera rig, Meta Quest Touch controllers + hand tracking,
- * controller laser raycasting, thumbstick locomotion with collision, and 3D Spatial UI.
+ * Full Meta Quest WebXR Session Rig:
+ * - Stereoscopic local-floor rig + Quest Touch controllers & Hand Tracking
+ * - Smooth thumbstick locomotion (with collision & auto-doors) + snap-turn
+ * - Full lab interactions in VR:
+ *   * Trigger: Spatial UI, Equip Inspection, Pick Up/Drop Tools/Markers/Duster,
+ *              Write/Erase Whiteboard, Open/Close Drawers, Move Chairs, Move MacBook
+ *   * A / X button: Sit/Stand in Chairs, Open/Close MacBook Lid
+ *   * Grip / Squeeze: Drop held Chair / Tool / MacBook, or Stand Up
+ *   * B / Y button: Toggle 3D Spatial Menu
  */
 export function VRSessionRig() {
   const { gl, scene, camera } = useThree();
   const isVRMode = useStore((s) => s.isVRMode);
+  const heldToolId = useStore((s) => s.heldToolId);
 
   const xrRigRef = useRef();
   const reticleRef = useRef();
+  const vrHandToolRef = useRef();
   const [hoveredAction, setHoveredAction] = useState(null);
   const [menuAnchor, setMenuAnchor] = useState({ pos: [8, 1.35, 15.6], yaw: 0 });
 
   const hoveredActionRef = useRef(null);
   const snapCooldownRef = useRef(0);
   const menuBtnCooldownRef = useRef(0);
+  const axBtnCooldownRef = useRef(0);
   const syncTimerRef = useRef(0);
-  const activeRayCtrlRef = useRef(0);
+  const activeRayCtrlRef = useRef(1); // Default right hand controller
+  const triggerDownRef = useRef(false);
+  const lastDrawPtRef = useRef(null);
+  const preSitRigPosRef = useRef(null);
 
   const raycaster = useMemo(() => new THREE.Raycaster(), []);
   const tempMatrix = useMemo(() => new THREE.Matrix4(), []);
+  const rayOrigin = useMemo(() => new THREE.Vector3(), []);
+  const rayDir = useMemo(() => new THREE.Vector3(), []);
   const headDir = useMemo(() => new THREE.Vector3(), []);
   const rightDir = useMemo(() => new THREE.Vector3(), []);
   const upVec = useMemo(() => new THREE.Vector3(0, 1, 0), []);
+  const tmpQuat = useMemo(() => new THREE.Quaternion(), []);
+  const tmpPos = useMemo(() => new THREE.Vector3(), []);
 
-  // Register WebGLRenderer for ENTER VR button
+  const heldTool = useMemo(() => {
+    if (!heldToolId) return null;
+    return toolRegistry.tools.get(heldToolId) || null;
+  }, [heldToolId]);
+
   useEffect(() => {
     registerXRRenderer(gl);
   }, [gl]);
@@ -55,7 +106,6 @@ export function VRSessionRig() {
     if (!rig) return;
 
     if (!isVRMode) {
-      // Restore camera back to scene root when exiting VR
       if (camera.parent === rig) {
         scene.add(camera);
         camera.position.set(rig.position.x, 1.65, rig.position.z);
@@ -64,13 +114,10 @@ export function VRSessionRig() {
       return;
     }
 
-    // Position XR rig at player's current XZ (local-floor handles eye height)
     const [px, , pz] = useStore.getState().playerPosition;
     rig.position.set(px, 0, pz);
     rig.rotation.set(0, 0, 0);
     rig.add(camera);
-
-    // Place spatial menu comfortably 1.9m in front of spawn
     setMenuAnchor({ pos: [px, 1.32, pz - 1.9], yaw: 0 });
 
     const controllerModelFactory = new XRControllerModelFactory();
@@ -86,44 +133,154 @@ export function VRSessionRig() {
     ]);
     const laserMat = new THREE.LineBasicMaterial({ color: '#38BDF8', transparent: true, opacity: 0.85 });
 
-    const executeAction = (action) => {
-      if (!action) return;
+    const executeSpatialAction = (action) => {
       const store = useStore.getState();
-
       if (action === 'action:exit-vr') {
         exitVRSession();
-        return;
-      }
-      if (action === 'action:hide-menu') {
+      } else if (action === 'action:hide-menu') {
         store.setVRMenuOpen(false);
-        return;
-      }
-      if (action === 'action:close-equip') {
+      } else if (action === 'action:close-equip') {
         store.setVREquipmentId(null);
-        return;
-      }
-      if (action === 'action:reset-chairs') {
+      } else if (action === 'action:reset-chairs') {
         chairRegistry.resetAll();
         store.setChairUIState(null, null, 0);
-        return;
-      }
-      if (action === 'action:clear-board') {
+      } else if (action === 'action:clear-board') {
         whiteboardRegistry.clearAll();
-        return;
-      }
-      if (action.startsWith('teleport:')) {
+      } else if (action.startsWith('teleport:')) {
         const target = action.split(':')[1];
         const spot = LAB_TELEPORT_SPOTS[target];
         if (spot && xrRigRef.current) {
+          store.setSeatedChairId(null);
           xrRigRef.current.position.set(spot[0], 0, spot[2]);
           store.setActiveLabId(target);
           setMenuAnchor({ pos: [spot[0], 1.32, spot[2] - 1.9], yaw: 0 });
         }
+      } else if (action.startsWith('inspect:')) {
+        store.setVREquipmentId(action.split(':')[1]);
+      }
+    };
+
+    const handleTriggerPress = (ctrlIdx) => {
+      activeRayCtrlRef.current = ctrlIdx;
+      triggerDownRef.current = true;
+      lastDrawPtRef.current = null;
+      const store = useStore.getState();
+
+      // 1. Spatial UI buttons / equipment beacons
+      if (hoveredActionRef.current) {
+        executeSpatialAction(hoveredActionRef.current);
         return;
       }
-      if (action.startsWith('inspect:')) {
-        const eqId = action.split(':')[1];
-        store.setVREquipmentId(eqId);
+
+      // 2. If currently holding a chair -> place it
+      if (chairRegistry.heldId) {
+        chairRegistry.heldId = null;
+        store.setChairUIState(chairRegistry.hoveredId, null, chairRegistry.movedIds.size);
+        return;
+      }
+
+      // 3. If currently holding MacBook -> place on valid table below
+      if (laptopRegistry.heldId) {
+        const l = laptopRegistry.laptops.get(laptopRegistry.heldId);
+        const surf = l ? getTableSurfaceAt(l.x, l.z) : null;
+        if (l && surf) {
+          laptopRegistry.moveLaptop(l.id, l.x, surf.topY, l.z, l.rotY);
+          laptopRegistry.heldId = null;
+          store.setLaptopUIState(laptopRegistry.hoveredId, null, l.isOpen, false);
+        }
+        return;
+      }
+
+      // 4. Raycast from this controller against lab interactables
+      const ctrl = gl.xr.getController(ctrlIdx);
+      if (!ctrl) return;
+      tempMatrix.identity().extractRotation(ctrl.matrixWorld);
+      rayOrigin.setFromMatrixPosition(ctrl.matrixWorld);
+      rayDir.set(0, 0, -1).applyMatrix4(tempMatrix);
+
+      // 4a. Check pegboard tools / markers / duster
+      const hitTool = toolRegistry.pickTool(rayOrigin, rayDir, 3.6);
+      if (hitTool) {
+        toolRegistry.setHeld(hitTool);
+        const t = toolRegistry.tools.get(hitTool);
+        store.setToolUIState(hitTool, hitTool, t?.label || '', t?.label || '', t?.toolKind || '');
+        return;
+      }
+
+      // 4b. If holding a marker/eraser and aiming at whiteboard -> drawing handled in useFrame
+      if (toolRegistry.heldId) {
+        const held = toolRegistry.tools.get(toolRegistry.heldId);
+        if (held && (held.toolKind === 'marker' || held.toolKind === 'eraser')) {
+          // Check if pointing at whiteboard; if not, drop tool back on tray
+          raycaster.set(rayOrigin, rayDir);
+          raycaster.far = 4.8;
+          let hittingBoard = false;
+          for (const b of whiteboardRegistry.boards.values()) {
+            if (b.mesh && raycaster.intersectObject(b.mesh, false).length > 0) {
+              hittingBoard = true;
+              break;
+            }
+          }
+          if (hittingBoard) return;
+        }
+        // Put held tool back
+        toolRegistry.setHeld(null);
+        store.setToolUIState(null, null, '', '', '');
+        return;
+      }
+
+      // 4c. Check sliding storage drawers
+      const hitDrawer = drawerRegistry.pickDrawer(rayOrigin, rayDir, 3.6);
+      if (hitDrawer) {
+        const isOpen = drawerRegistry.toggle(hitDrawer);
+        const d = drawerRegistry.drawers.get(hitDrawer);
+        store.setDrawerUIState(hitDrawer, isOpen, d?.label || '');
+        return;
+      }
+
+      // 4d. Check MacBook Pro
+      const hitLaptop = laptopRegistry.pickLaptop(rayOrigin, rayDir, 3.6);
+      if (hitLaptop) {
+        laptopRegistry.heldId = hitLaptop;
+        const l = laptopRegistry.laptops.get(hitLaptop);
+        store.setLaptopUIState(hitLaptop, hitLaptop, l ? l.isOpen : true, true);
+        return;
+      }
+
+      // 4e. Check Chairs (grab to move)
+      const hitChair = chairRegistry.pickChair(rayOrigin, rayDir, 4.0);
+      if (hitChair && store.seatedChairId !== hitChair) {
+        chairRegistry.heldId = hitChair;
+        store.setChairUIState(hitChair, hitChair, chairRegistry.movedIds.size);
+      }
+    };
+
+    const handleSqueeze = () => {
+      const store = useStore.getState();
+      if (store.seatedChairId) {
+        store.setSeatedChairId(null);
+        if (preSitRigPosRef.current && xrRigRef.current) {
+          xrRigRef.current.position.set(preSitRigPosRef.current[0], 0, preSitRigPosRef.current[1]);
+          preSitRigPosRef.current = null;
+        }
+      }
+      if (toolRegistry.heldId) {
+        toolRegistry.setHeld(null);
+        store.setToolUIState(null, null, '', '', '');
+      }
+      if (chairRegistry.heldId) {
+        chairRegistry.heldId = null;
+        store.setChairUIState(null, null, chairRegistry.movedIds.size);
+      }
+      if (laptopRegistry.heldId) {
+        const l = laptopRegistry.laptops.get(laptopRegistry.heldId);
+        if (l) {
+          const surf = getTableSurfaceAt(l.x, l.z);
+          if (surf) laptopRegistry.moveLaptop(l.id, l.x, surf.topY, l.z, l.rotY);
+          else laptopRegistry.moveLaptop(l.id, l.origX, l.origY, l.origZ, l.origRotY);
+        }
+        laptopRegistry.heldId = null;
+        store.setLaptopUIState(null, null, true, false);
       }
     };
 
@@ -134,14 +291,20 @@ export function VRSessionRig() {
       laser.scale.z = 5;
       controller.add(laser);
 
-      const onSelectStart = () => {
-        activeRayCtrlRef.current = i;
-        if (hoveredActionRef.current) {
-          executeAction(hoveredActionRef.current);
+      const onSelectStart = () => handleTriggerPress(i);
+      const onSelectEnd = () => {
+        if (activeRayCtrlRef.current === i) {
+          triggerDownRef.current = false;
+          lastDrawPtRef.current = null;
         }
       };
+
       controller.addEventListener('selectstart', onSelectStart);
+      controller.addEventListener('selectend', onSelectEnd);
+      controller.addEventListener('squeezestart', handleSqueeze);
       controller._onSelectStart = onSelectStart;
+      controller._onSelectEnd = onSelectEnd;
+      controller._onSqueeze = handleSqueeze;
 
       rig.add(controller);
       controllers.push(controller);
@@ -160,6 +323,8 @@ export function VRSessionRig() {
     return () => {
       controllers.forEach((c) => {
         if (c._onSelectStart) c.removeEventListener('selectstart', c._onSelectStart);
+        if (c._onSelectEnd) c.removeEventListener('selectend', c._onSelectEnd);
+        if (c._onSqueeze) c.removeEventListener('squeezestart', c._onSqueeze);
         rig.remove(c);
       });
       grips.forEach((g) => rig.remove(g));
@@ -167,9 +332,9 @@ export function VRSessionRig() {
       laserGeom.dispose();
       laserMat.dispose();
     };
-  }, [isVRMode, gl, scene, camera]);
+  }, [isVRMode, gl, scene, camera, raycaster, rayOrigin, rayDir, tempMatrix]);
 
-  // Per-frame VR locomotion, raycasting, and door proximity
+  // Per-frame VR locomotion, raycasting, held items, whiteboard drawing, and drawer/lid animations
   useFrame((_, delta) => {
     if (!isVRMode || !xrRigRef.current) return;
     const dt = Math.min(delta, 0.05);
@@ -177,11 +342,28 @@ export function VRSessionRig() {
     const session = gl.xr.getSession();
     const store = useStore.getState();
 
-    // 1. Read Quest controller thumbsticks & menu buttons
+    // Animate drawers & laptop lids smoothly in VR too
+    for (const d of drawerRegistry.drawers.values()) {
+      const target = d.isOpen ? 1.0 : 0.0;
+      if (Math.abs(d.progress - target) > 0.001) {
+        d.progress = THREE.MathUtils.damp(d.progress, target, 10, dt);
+        d.setSlide(d.progress);
+      }
+    }
+    for (const l of laptopRegistry.laptops.values()) {
+      const target = l.isOpen ? 1.0 : 0.0;
+      if (Math.abs(l.lidProgress - target) > 0.001) {
+        l.lidProgress = THREE.MathUtils.damp(l.lidProgress, target, 10, dt);
+        l.setLid(l.lidProgress);
+      }
+    }
+
+    // 1. Read Quest controller thumbsticks & A/X + B/Y buttons
     let moveX = 0;
     let moveZ = 0;
     let snapTurn = 0;
     let menuBtnPressed = false;
+    let axBtnPressed = false;
 
     if (session && session.inputSources) {
       for (const src of session.inputSources) {
@@ -195,10 +377,8 @@ export function VRSessionRig() {
         } else if (src.handedness === 'right') {
           if (Math.abs(ax2) > 0.65) snapTurn = ax2 > 0 ? -1 : 1;
         }
-        // B or Y button (index 5) toggles spatial menu
-        if (gp.buttons[5]?.pressed) {
-          menuBtnPressed = true;
-        }
+        if (gp.buttons[4]?.pressed) axBtnPressed = true; // A / X
+        if (gp.buttons[5]?.pressed) menuBtnPressed = true; // B / Y
       }
     }
 
@@ -211,15 +391,46 @@ export function VRSessionRig() {
         camera.getWorldDirection(headDir);
         headDir.y = 0;
         if (headDir.lengthSq() > 1e-4) headDir.normalize();
-        const yaw = Math.atan2(-headDir.x, -headDir.z);
         setMenuAnchor({
-          pos: [
-            rig.position.x + headDir.x * 1.85,
-            1.32,
-            rig.position.z + headDir.z * 1.85,
-          ],
-          yaw,
+          pos: [rig.position.x + headDir.x * 1.85, 1.32, rig.position.z + headDir.z * 1.85],
+          yaw: Math.atan2(-headDir.x, -headDir.z),
         });
+      }
+    }
+
+    // A / X button: Sit/Stand in Chair or Open/Close MacBook Lid
+    if (axBtnCooldownRef.current > 0) axBtnCooldownRef.current -= dt;
+    if (axBtnPressed && axBtnCooldownRef.current <= 0) {
+      axBtnCooldownRef.current = 0.35;
+      if (store.seatedChairId) {
+        store.setSeatedChairId(null);
+        if (preSitRigPosRef.current) {
+          rig.position.set(preSitRigPosRef.current[0], 0, preSitRigPosRef.current[1]);
+          preSitRigPosRef.current = null;
+        }
+      } else {
+        const ctrl = gl.xr.getController(activeRayCtrlRef.current);
+        if (ctrl) {
+          tempMatrix.identity().extractRotation(ctrl.matrixWorld);
+          rayOrigin.setFromMatrixPosition(ctrl.matrixWorld);
+          rayDir.set(0, 0, -1).applyMatrix4(tempMatrix);
+
+          const hitLaptop = laptopRegistry.heldId || laptopRegistry.pickLaptop(rayOrigin, rayDir, 3.6);
+          if (hitLaptop) {
+            const isOpen = laptopRegistry.toggleLid(hitLaptop);
+            store.setLaptopUIState(hitLaptop, laptopRegistry.heldId, isOpen, false);
+          } else {
+            const hitChair = chairRegistry.pickChair(rayOrigin, rayDir, 4.0);
+            if (hitChair) {
+              const c = chairRegistry.chairs.get(hitChair);
+              if (c) {
+                preSitRigPosRef.current = [rig.position.x, rig.position.z];
+                rig.position.set(c.x, -0.45, c.z);
+                store.setSeatedChairId(c.id);
+              }
+            }
+          }
+        }
       }
     }
 
@@ -230,10 +441,10 @@ export function VRSessionRig() {
       snapCooldownRef.current = 0.28;
     }
 
-    // Smooth locomotion along HMD forward with existing wall/furniture CollisionSystem
+    // Smooth locomotion when not seated
     let dx = 0;
     let dz = 0;
-    if (moveX !== 0 || moveZ !== 0) {
+    if (!store.seatedChairId && (moveX !== 0 || moveZ !== 0)) {
       camera.getWorldDirection(headDir);
       headDir.y = 0;
       if (headDir.lengthSq() > 1e-4) headDir.normalize();
@@ -258,13 +469,7 @@ export function VRSessionRig() {
     }
 
     if (dx !== 0 || dz !== 0) {
-      const [nx, nz] = collisionSystem.resolveMovement(
-        rig.position.x,
-        rig.position.z,
-        dx,
-        dz,
-        doorStates
-      );
+      const [nx, nz] = collisionSystem.resolveMovement(rig.position.x, rig.position.z, dx, dz, doorStates);
       rig.position.x = nx;
       rig.position.z = nz;
     }
@@ -280,12 +485,122 @@ export function VRSessionRig() {
       }
     }
 
-    // 2. Controller raycasting against Spatial UI buttons & equipment beacons
+    // 2. Controller raycasting & held-object updates
     const ctrl = gl.xr.getController(activeRayCtrlRef.current);
     if (ctrl) {
       tempMatrix.identity().extractRotation(ctrl.matrixWorld);
-      raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
-      raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tempMatrix);
+      rayOrigin.setFromMatrixPosition(ctrl.matrixWorld);
+      rayDir.set(0, 0, -1).applyMatrix4(tempMatrix);
+
+      // Move held chair along controller floor intersection
+      if (chairRegistry.heldId && rayDir.y < -0.05) {
+        const tFloor = -rayOrigin.y / rayDir.y;
+        if (tFloor > 0.4 && tFloor < 4.5) {
+          const cx = THREE.MathUtils.clamp(rayOrigin.x + rayDir.x * tFloor, 0.55, 59.45);
+          const cz = THREE.MathUtils.clamp(rayOrigin.z + rayDir.z * tFloor, 0.55, 11.45);
+          const c = chairRegistry.chairs.get(chairRegistry.heldId);
+          if (c) {
+            const nx = THREE.MathUtils.damp(c.x, cx, 14, dt);
+            const nz = THREE.MathUtils.damp(c.z, cz, 14, dt);
+            chairRegistry.moveChair(c.id, nx, 0, nz, c.rotY);
+          }
+        }
+      }
+
+      // Move held MacBook along controller ray, snapping to table height
+      if (laptopRegistry.heldId) {
+        const l = laptopRegistry.laptops.get(laptopRegistry.heldId);
+        if (l) {
+          const lx = THREE.MathUtils.clamp(rayOrigin.x + rayDir.x * 1.15, 0.4, 59.6);
+          const lz = THREE.MathUtils.clamp(rayOrigin.z + rayDir.z * 1.15, 0.4, 11.6);
+          const surf = getTableSurfaceAt(lx, lz);
+          const ly = surf ? surf.topY + 0.05 : Math.max(0.75, rayOrigin.y + rayDir.y * 1.15);
+          laptopRegistry.moveLaptop(l.id, lx, ly, lz, l.rotY);
+        }
+      }
+
+      // Attach held pegboard tool / marker / duster directly to VR controller
+      if (vrHandToolRef.current) {
+        if (toolRegistry.heldId && heldTool) {
+          vrHandToolRef.current.visible = true;
+          ctrl.getWorldPosition(tmpPos);
+          ctrl.getWorldQuaternion(tmpQuat);
+          vrHandToolRef.current.position.copy(tmpPos);
+          vrHandToolRef.current.quaternion.copy(tmpQuat);
+          vrHandToolRef.current.rotateY(-Math.PI * 0.5);
+        } else {
+          vrHandToolRef.current.visible = false;
+        }
+      }
+
+      // Whiteboard drawing / erasing while holding Trigger with marker or duster
+      if (
+        triggerDownRef.current &&
+        heldTool &&
+        (heldTool.toolKind === 'marker' || heldTool.toolKind === 'eraser') &&
+        whiteboardRegistry.boards.size > 0
+      ) {
+        raycaster.set(rayOrigin, rayDir);
+        raycaster.far = 4.8;
+        let drew = false;
+        for (const board of whiteboardRegistry.boards.values()) {
+          if (!board.mesh) continue;
+          const hits = raycaster.intersectObject(board.mesh, false);
+          if (hits.length > 0 && hits[0].uv) {
+            drew = true;
+            const cx = hits[0].uv.x * board.canvas.width;
+            const cy = (1 - hits[0].uv.y) * board.canvas.height;
+            const ctx = board.ctx;
+            if (heldTool.toolKind === 'marker') {
+              ctx.save();
+              ctx.strokeStyle = heldTool.inkColor || '#1677FF';
+              ctx.fillStyle = heldTool.inkColor || '#1677FF';
+              ctx.lineWidth = 6;
+              ctx.lineCap = 'round';
+              ctx.lineJoin = 'round';
+              const prev = lastDrawPtRef.current;
+              if (prev && prev.boardId === board.id) {
+                ctx.beginPath();
+                ctx.moveTo(prev.x, prev.y);
+                ctx.lineTo(cx, cy);
+                ctx.stroke();
+              } else {
+                ctx.beginPath();
+                ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.restore();
+            } else {
+              ctx.save();
+              ctx.globalCompositeOperation = 'destination-out';
+              ctx.strokeStyle = 'rgba(0,0,0,1)';
+              ctx.fillStyle = 'rgba(0,0,0,1)';
+              ctx.lineWidth = 52;
+              ctx.lineCap = 'round';
+              ctx.lineJoin = 'round';
+              const prev = lastDrawPtRef.current;
+              if (prev && prev.boardId === board.id) {
+                ctx.beginPath();
+                ctx.moveTo(prev.x, prev.y);
+                ctx.lineTo(cx, cy);
+                ctx.stroke();
+              } else {
+                ctx.beginPath();
+                ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.restore();
+            }
+            board.texture.needsUpdate = true;
+            lastDrawPtRef.current = { boardId: board.id, x: cx, y: cy };
+            break;
+          }
+        }
+        if (!drew) lastDrawPtRef.current = null;
+      }
+
+      // Raycast against Spatial UI buttons & equipment beacons
+      raycaster.set(rayOrigin, rayDir);
       raycaster.far = 12;
 
       const uiGroup = scene.getObjectByName('vr-spatial-ui-root');
@@ -319,6 +634,9 @@ export function VRSessionRig() {
     }
   });
 
+  const vrToolScale =
+    heldTool?.toolKind === 'marker' || heldTool?.toolKind === 'eraser' ? 0.95 : 0.65;
+
   return (
     <>
       <group ref={xrRigRef} name="webxr-player-rig" />
@@ -334,6 +652,16 @@ export function VRSessionRig() {
             <sphereGeometry args={[0.025, 10, 10]} />
             <meshBasicMaterial color="#34D399" />
           </mesh>
+          <group ref={vrHandToolRef} visible={false} scale={vrToolScale}>
+            {heldTool &&
+              heldTool.parts.map((p) => (
+                <mesh
+                  key={`vr-hand-${heldTool.id}-${p.key}`}
+                  geometry={p.geometry}
+                  material={p.material}
+                />
+              ))}
+          </group>
         </>
       )}
     </>

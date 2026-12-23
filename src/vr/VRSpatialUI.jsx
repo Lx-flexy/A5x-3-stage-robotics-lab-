@@ -65,8 +65,8 @@ function getHeaderTexture() {
   ctx.fillText('A5X INNOVATION LAB · VR WORKSPACE', 512, 68);
 
   ctx.fillStyle = '#93C5FD';
-  ctx.font = '500 24px Inter, system-ui, sans-serif';
-  ctx.fillText('Left Stick: Walk  ·  Right Stick: Snap Turn  ·  Trigger: Select  ·  B/Y: Toggle Menu', 512, 118);
+  ctx.font = '500 21px Inter, system-ui, sans-serif';
+  ctx.fillText('L-Stick: Walk · R-Stick: Turn · Trigger: Grab/Draw/Drawer · A/X: Sit/Laptop Lid · B/Y: Menu', 512, 118);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

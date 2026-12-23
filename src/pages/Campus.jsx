@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, PerspectiveCamera, AdaptiveDpr, PerformanceMonitor } from '@react-three/drei';
+import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
 import { useNavigate } from 'react-router-dom';
 import { Campus } from '../campus/Campus';
 import { CAMPUS_CONFIG } from '../data/config';
@@ -105,7 +105,7 @@ export default function CampusPage() {
   const setShowCeiling = useStore((state) => state.setShowCeiling);
   const activeInteraction = useStore((state) => state.activeInteraction);
   const quality = useStore((state) => state.quality);
-  const setQuality = useStore((state) => state.setQuality);
+  const isVRMode = useStore((state) => state.isVRMode);
 
   const [activePreset, setActivePreset] = useState('firstPerson');
   const [isPointerLocked, setIsPointerLocked] = useState(false);
@@ -335,8 +335,8 @@ export default function CampusPage() {
         }}
       >
         <Canvas
-          shadows={quality !== 'low'}
-          dpr={quality === 'low' ? 1.0 : quality === 'medium' ? [1, 1.25] : [1, 1.5]}
+          shadows={quality === 'high' && !isVRMode}
+          dpr={isVRMode ? 1 : quality === 'low' ? 0.9 : quality === 'medium' ? 1.0 : [1, 1.25]}
           gl={{
             powerPreference: 'high-performance',
             antialias: quality !== 'low',
@@ -344,8 +344,6 @@ export default function CampusPage() {
             depth: true
           }}
         >
-          <AdaptiveDpr pixelated />
-          <PerformanceMonitor onDecline={() => setQuality('low')} />
           <ControlledCamera viewMode={viewMode} currentPresetKey={activePreset} />
 
           <color attach="background" args={['#B8D7F5']} />

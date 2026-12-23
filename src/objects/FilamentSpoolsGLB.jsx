@@ -122,10 +122,10 @@ function InstancedFilamentSpoolsInner({ spools = [] }) {
   return (
     <group name="instanced-glb-filament-spools">
       {filamentGeo && (
-        <instancedMesh ref={filamentRef} args={[filamentGeo, mats.filamentMat, count]} />
+        <instancedMesh ref={filamentRef} args={[filamentGeo, mats.filamentMat, count]} frustumCulled={false} />
       )}
       {frameGeo && (
-        <instancedMesh ref={frameRef} args={[frameGeo, mats.frameMat, count]} />
+        <instancedMesh ref={frameRef} args={[frameGeo, mats.frameMat, count]} frustumCulled={false} />
       )}
     </group>
   );

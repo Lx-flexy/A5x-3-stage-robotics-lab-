@@ -291,9 +291,9 @@ function InstancedErgonomicChairsInner({ chairs = [] }) {
 
   return (
     <group name="instanced-glb-black-chairs">
-      {bodyGeo && <instancedMesh ref={bodyRef} args={[bodyGeo, mats.blackMat, count]} receiveShadow />}
-      {meshGeo && <instancedMesh ref={meshRef} args={[meshGeo, mats.blackMeshMat, count]} />}
-      {rodGeo && <instancedMesh ref={rodRef} args={[rodGeo, mats.darkMetalMat, count]} />}
+      {bodyGeo && <instancedMesh ref={bodyRef} args={[bodyGeo, mats.blackMat, count]} receiveShadow frustumCulled={false} />}
+      {meshGeo && <instancedMesh ref={meshRef} args={[meshGeo, mats.blackMeshMat, count]} frustumCulled={false} />}
+      {rodGeo && <instancedMesh ref={rodRef} args={[rodGeo, mats.darkMetalMat, count]} frustumCulled={false} />}
     </group>
   );
 }

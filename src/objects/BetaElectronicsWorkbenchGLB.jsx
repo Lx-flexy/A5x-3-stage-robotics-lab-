@@ -1,7 +1,7 @@
 import React, { Suspense, useMemo } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeEntriesByMaterial } from './geometryOptimizer';
 import { getWoodGrainTexture } from '../labs/Beta/betaTextures';
 
 const WORKBENCH_GLB_URL = '/models/electronics_workbench.glb';
@@ -20,7 +20,8 @@ function BetaElectronicsWorkbenchInner({
 
   const mergedParts = useMemo(() => {
     const woodTex = getWoodGrainTexture();
-    const groupsByMatUuid = new Map();
+    const entries = [];
+    const matCache = new Map();
 
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse((obj) => {
@@ -49,37 +50,27 @@ function BetaElectronicsWorkbenchInner({
       }
 
       const mat = obj.material;
-      if (!groupsByMatUuid.has(mat.uuid)) {
+      if (!matCache.has(mat.uuid)) {
         const clonedMat = mat.clone();
-        // Enhance wood material (m1) with natural oak grain texture
         if (clonedMat.name === 'm1') {
           clonedMat.map = woodTex;
           clonedMat.color.set('#E2C7A4');
           clonedMat.roughness = 0.52;
         }
-        // Enhance dark steel (m0) with crisp metallic sheen
         if (clonedMat.name === 'm0') {
           clonedMat.color.set('#1B1F27');
           clonedMat.metalness = 0.72;
           clonedMat.roughness = 0.30;
         }
-        // Boost LED emissive slightly
         if (clonedMat.name === 'led') {
           clonedMat.emissiveIntensity = 2.2;
         }
-        groupsByMatUuid.set(mat.uuid, { material: clonedMat, geos: [] });
+        matCache.set(mat.uuid, clonedMat);
       }
-      groupsByMatUuid.get(mat.uuid).geos.push(nonIndexed);
+      entries.push({ geo: nonIndexed, mat: matCache.get(mat.uuid) });
     });
 
-    const parts = [];
-    groupsByMatUuid.forEach(({ material, geos }, key) => {
-      const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
-      if (merged) {
-        parts.push({ key, geometry: merged, material });
-      }
-    });
-    return parts;
+    return mergeEntriesByMaterial(entries);
   }, [gltf]);
 
   return (

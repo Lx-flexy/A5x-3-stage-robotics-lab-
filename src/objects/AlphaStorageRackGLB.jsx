@@ -1,7 +1,7 @@
 import React, { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeEntriesByMaterial } from './geometryOptimizer';
 import { getWoodGrainTexture } from '../labs/Beta/betaTextures';
 import { drawerRegistry } from './drawerRegistry';
 
@@ -33,21 +33,7 @@ function enhanceMat(mat, woodTex) {
   return clonedMat;
 }
 
-function mergeByMat(entries) {
-  const byMat = new Map();
-  for (const { geo, mat } of entries) {
-    if (!byMat.has(mat.uuid)) {
-      byMat.set(mat.uuid, { material: mat, geos: [] });
-    }
-    byMat.get(mat.uuid).geos.push(geo);
-  }
-  const parts = [];
-  byMat.forEach(({ material, geos }, key) => {
-    const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
-    if (merged) parts.push({ key, geometry: merged, material });
-  });
-  return parts;
-}
+const mergeByMat = mergeEntriesByMaterial;
 
 function SlidingGLBDrawer({ drawer, rackRef }) {
   const grpRef = useRef();

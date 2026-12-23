@@ -114,6 +114,7 @@ function InstancedAlphaPlantsInner({ plants = [] }) {
           }}
           args={[part.geometry, part.material, count]}
           receiveShadow
+          frustumCulled={false}
         />
       ))}
     </group>

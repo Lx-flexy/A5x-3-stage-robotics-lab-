@@ -1,7 +1,7 @@
 import React, { Suspense, useMemo } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeEntriesByMaterial } from './geometryOptimizer';
 import { getWoodGrainTexture } from '../labs/Beta/betaTextures';
 
 const SHELF_GLB_URL = '/models/lab_storage_shelf.glb';
@@ -21,7 +21,8 @@ function AlphaLabStorageShelfInner({
 
   const mergedParts = useMemo(() => {
     const woodTex = getWoodGrainTexture();
-    const groupsByMatUuid = new Map();
+    const entries = [];
+    const matCache = new Map();
 
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse((obj) => {
@@ -52,15 +53,15 @@ function AlphaLabStorageShelfInner({
       const meshName = (obj.name || '').toLowerCase();
       const mat = obj.material;
 
-      // Group boards and legs into clean shared materials, preserve label/bin materials
       let groupKey = mat.uuid;
       if (meshName.startsWith('board_')) groupKey = 'oak-board';
       else if (meshName.startsWith('leg_') || meshName.startsWith('brace_')) groupKey = 'black-steel';
 
-      if (!groupsByMatUuid.has(groupKey)) {
+      if (!matCache.has(groupKey)) {
         let clonedMat;
         if (groupKey === 'oak-board') {
           clonedMat = new THREE.MeshStandardMaterial({
+            name: 'm1',
             map: woodTex,
             color: '#E2C7A4',
             roughness: 0.52,
@@ -68,6 +69,7 @@ function AlphaLabStorageShelfInner({
           });
         } else if (groupKey === 'black-steel') {
           clonedMat = new THREE.MeshStandardMaterial({
+            name: 'm0',
             color: '#1B1F27',
             metalness: 0.72,
             roughness: 0.30,
@@ -75,19 +77,12 @@ function AlphaLabStorageShelfInner({
         } else {
           clonedMat = mat.clone();
         }
-        groupsByMatUuid.set(groupKey, { material: clonedMat, geos: [] });
+        matCache.set(groupKey, clonedMat);
       }
-      groupsByMatUuid.get(groupKey).geos.push(nonIndexed);
+      entries.push({ geo: nonIndexed, mat: matCache.get(groupKey) });
     });
 
-    const parts = [];
-    groupsByMatUuid.forEach(({ material, geos }, key) => {
-      const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
-      if (merged) {
-        parts.push({ key, geometry: merged, material });
-      }
-    });
-    return parts;
+    return mergeEntriesByMaterial(entries);
   }, [gltf]);
 
   return (

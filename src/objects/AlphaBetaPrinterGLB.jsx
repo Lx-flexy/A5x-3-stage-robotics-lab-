@@ -1,6 +1,7 @@
 import React, { Suspense, useMemo } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
+import { safeMergeGeometries } from './geometryOptimizer';
 
 const PRINTER_GLB_URL = '/models/printer_compressed.glb';
 
@@ -68,6 +69,101 @@ function getPeiBedTex() {
   return tex;
 }
 
+let cachedPrinterData = null;
+
+function buildMergedPrinter(gltfScene) {
+  if (cachedPrinterData) return cachedPrinterData;
+
+  const brushedTex = getBrushedMetalTex();
+  const peiTex = getPeiBedTex();
+
+  const materials = {
+    body: new THREE.MeshStandardMaterial({
+      map: brushedTex,
+      color: '#E2E8F0',
+      metalness: 0.35,
+      roughness: 0.26,
+    }),
+    zaxis: new THREE.MeshStandardMaterial({
+      map: brushedTex,
+      color: '#F1F5F9',
+      metalness: 0.68,
+      roughness: 0.20,
+    }),
+    motor: new THREE.MeshStandardMaterial({
+      color: '#1B1F27',
+      metalness: 0.35,
+      roughness: 0.42,
+    }),
+    heatbed: new THREE.MeshStandardMaterial({
+      map: peiTex,
+      color: '#1F242D',
+      metalness: 0.35,
+      roughness: 0.50,
+    }),
+    toolhead: new THREE.MeshStandardMaterial({
+      map: brushedTex,
+      color: '#DCE3EC',
+      metalness: 0.35,
+      roughness: 0.26,
+    }),
+  };
+
+  const buckets = { body: [], zaxis: [], motor: [], heatbed: [], toolhead: [] };
+  gltfScene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(gltfScene);
+
+  gltfScene.traverse((obj) => {
+    if (!obj.isMesh || !obj.geometry) return;
+    const g = obj.geometry.clone();
+    const nonIndexed = g.index ? g.toNonIndexed() : g;
+    nonIndexed.applyMatrix4(obj.matrixWorld);
+    if (!nonIndexed.attributes.normal) {
+      nonIndexed.computeVertexNormals();
+    }
+    for (const key of Object.keys(nonIndexed.attributes)) {
+      if (key !== 'position' && key !== 'normal' && key !== 'uv') {
+        nonIndexed.deleteAttribute(key);
+      }
+    }
+    if (!nonIndexed.attributes.uv) {
+      const count = nonIndexed.attributes.position.count;
+      nonIndexed.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+    }
+
+    const matName = (obj.material?.name || '').toLowerCase();
+    const meshName = (obj.name || '').toLowerCase();
+    if (meshName.includes('cable') || meshName.includes('rubber') || meshName.includes('nozzle') || meshName.includes('fan')) {
+      buckets.motor.push(nonIndexed);
+    } else if (matName.includes('z-axis') || meshName.includes('rail') || meshName.includes('rod')) {
+      buckets.zaxis.push(nonIndexed);
+    } else if (matName.includes('heatbed') || meshName.includes('bed')) {
+      buckets.heatbed.push(nonIndexed);
+    } else if (matName.includes('motor') || meshName.includes('screw')) {
+      buckets.motor.push(nonIndexed);
+    } else if (matName.includes('toolhead')) {
+      buckets.toolhead.push(nonIndexed);
+    } else {
+      buckets.body.push(nonIndexed);
+    }
+  });
+
+  const parts = [];
+  for (const [key, geos] of Object.entries(buckets)) {
+    if (!geos.length) continue;
+    const merged = safeMergeGeometries(geos);
+    if (merged) parts.push({ key, geometry: merged, material: materials[key] });
+  }
+
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+
+  cachedPrinterData = { parts, size, center, minY: box.min.y };
+  return cachedPrinterData;
+}
+
 function AlphaBetaPrinterInner({
   position = [0, 0, 0],
   rotation = [0, 0, 0],
@@ -75,89 +171,30 @@ function AlphaBetaPrinterInner({
 }) {
   const gltf = useGLTF(PRINTER_GLB_URL);
 
-  const { sceneClone, normScale, normOffset } = useMemo(() => {
-    const clone = gltf.scene.clone(true);
-    const brushedTex = getBrushedMetalTex();
-    const peiTex = getPeiBedTex();
-
-    // Build realistic metallic PBR materials matching the Bambu Lab A1 mini reference
-    const matBody = new THREE.MeshStandardMaterial({
-      map: brushedTex,
-      color: '#E2E8F0',
-      metalness: 0.35,
-      roughness: 0.26,
-    });
-    const matZAxis = new THREE.MeshStandardMaterial({
-      map: brushedTex,
-      color: '#F1F5F9',
-      metalness: 0.68,
-      roughness: 0.20,
-    });
-    const matMotor = new THREE.MeshStandardMaterial({
-      color: '#1B1F27',
-      metalness: 0.35,
-      roughness: 0.42,
-    });
-    const matHeatbed = new THREE.MeshStandardMaterial({
-      map: peiTex,
-      color: '#1F242D',
-      metalness: 0.35,
-      roughness: 0.50,
-    });
-    const matToolhead = new THREE.MeshStandardMaterial({
-      map: brushedTex,
-      color: '#DCE3EC',
-      metalness: 0.35,
-      roughness: 0.26,
-    });
-
-    clone.traverse((obj) => {
-      if (!obj.isMesh) return;
-      obj.castShadow = true;
-      obj.receiveShadow = true;
-
-      const matName = (obj.material?.name || '').toLowerCase();
-      const meshName = (obj.name || '').toLowerCase();
-      if (meshName.includes('cable') || meshName.includes('rubber') || meshName.includes('nozzle') || meshName.includes('fan')) {
-        obj.material = matMotor;
-      } else if (matName.includes('z-axis') || meshName.includes('rail') || meshName.includes('rod')) {
-        obj.material = matZAxis;
-      } else if (matName.includes('heatbed') || meshName.includes('bed')) {
-        obj.material = matHeatbed;
-      } else if (matName.includes('motor') || meshName.includes('screw')) {
-        obj.material = matMotor;
-      } else if (matName.includes('toolhead')) {
-        obj.material = matToolhead;
-      } else {
-        obj.material = matBody;
-      }
-    });
-
-    // Normalize bounding box so bottom rests at y = 0 and centered at (0, 0)
-    clone.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(clone);
-    const size = new THREE.Vector3();
-    const center = new THREE.Vector3();
-    box.getSize(size);
-    box.getCenter(center);
-
-    const scale = size.y > 0.0001 ? targetHeight / size.y : 1;
+  const { parts, normScale, normOffset } = useMemo(() => {
+    const data = buildMergedPrinter(gltf.scene);
+    const scale = data.size.y > 0.0001 ? targetHeight / data.size.y : 1;
     const offset = [
-      -center.x * scale,
-      -box.min.y * scale,
-      -center.z * scale,
+      -data.center.x * scale,
+      -data.minY * scale,
+      -data.center.z * scale,
     ];
-
-    return { sceneClone: clone, normScale: scale, normOffset: offset };
+    return { parts: data.parts, normScale: scale, normOffset: offset };
   }, [gltf, targetHeight]);
 
   return (
     <group position={position} rotation={rotation} name="alpha-beta-printer-glb">
-      <primitive
-        object={sceneClone}
-        position={normOffset}
-        scale={[normScale, normScale, normScale]}
-      />
+      <group position={normOffset} scale={[normScale, normScale, normScale]}>
+        {parts.map((p) => (
+          <mesh
+            key={p.key}
+            geometry={p.geometry}
+            material={p.material}
+            castShadow
+            receiveShadow
+          />
+        ))}
+      </group>
     </group>
   );
 }
