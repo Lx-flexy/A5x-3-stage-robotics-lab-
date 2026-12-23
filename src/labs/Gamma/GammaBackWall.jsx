@@ -140,9 +140,9 @@ export function GammaBackWall() {
           Left: "A5X INDUSTRIES" (white, raised) | Right: "LAB GAMMA" (blue)
           "Advanced Innovation Lab" (white)
          ================================================================ */}
-      <group position={[cx, 3.12, 0.145]}>
+      <group position={[cx, 3.04, 0.165]}>
         <mesh>
-          <planeGeometry args={[5.2, 0.85]} />
+          <planeGeometry args={[4.4, 0.52]} />
           <meshBasicMaterial map={headerTexture} transparent toneMapped={false} />
         </mesh>
       </group>
@@ -348,9 +348,9 @@ export function GammaBackWall() {
           </mesh>
         </group>
 
-        {/* Teacher Chair Tucked at Left End Knee Space (X = -3.6, Z = 0.2) */}
+        {/* Teacher Chair Positioned Cleanly in Front of Credenza Left End */}
         <group userData={{ noMerge: true }}>
-          <ErgonomicChair position={[-3.6, 0, 0.15]} rotation={[0, 0, 0]} />
+          <ErgonomicChair position={[-3.6, 0, 0.66]} rotation={[0, Math.PI, 0]} />
         </group>
       </group>
 
