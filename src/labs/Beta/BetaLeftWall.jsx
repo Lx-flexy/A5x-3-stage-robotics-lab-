@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { BetaElectronicsWorkbenchGLB } from '../../objects/BetaElectronicsWorkbenchGLB';
 import { InteractiveDrawerCabinet } from '../../objects/InteractiveDrawerCabinet';
+import { StaticMergeGroup } from '../../objects/StaticMergeGroup';
 import { getSharedWallPaintMaterial } from '../../campus/wallPaintMaterial';
 import {
   getBetaLogoTexture,
@@ -99,6 +100,7 @@ export function BetaLeftWall() {
 
   return (
     <group name="beta-left-wall-revision11">
+      <StaticMergeGroup name="beta-left-wall-static">
       {/* ================================================================
           1. WALL ARCHITECTURE & NAVY HEADER BAND
              Clear 3.0m door opening at Z in [4.5, 7.5] for Alpha-Beta AutoDoor!
@@ -386,14 +388,16 @@ export function BetaLeftWall() {
         ))}
 
         {/* MIDDLE LEVEL (Y = 1.30m): Interactive 6-Drawer Component Cabinet */}
-        <InteractiveDrawerCabinet
-          idPrefix="beta-elec"
-          position={[0, 1.30, 0]}
-          rotation={[0, Math.PI / 2, 0]}
-          width={0.86}
-          height={0.36}
-          depth={0.40}
-        />
+        <group userData={{ noMerge: true }}>
+          <InteractiveDrawerCabinet
+            idPrefix="beta-elec"
+            position={[0, 1.30, 0]}
+            rotation={[0, Math.PI / 2, 0]}
+            width={0.86}
+            height={0.36}
+            depth={0.40}
+          />
+        </group>
 
         {/* LOWER LEVELS (Y = 0.65m, 0.20m): Breadboards Rack, Stacked PCBs & Bench PSU */}
         <group position={[0, 0.77, -0.22]}>
@@ -470,7 +474,9 @@ export function BetaLeftWall() {
              is rendered solely from data/zones.js by <ZoneSign /> at Y=2.52m.
          ================================================================ */}
       {/* 3A-3D. UNIFIED GLB ELECTRONICS & SOLDERING WORKBENCH */}
-      <BetaElectronicsWorkbenchGLB position={[labX + 0.44, 0, 9.7]} rotation={[0, Math.PI / 2, 0]} scale={[1.10, 1.0, 1.0]} />
+      <group userData={{ noMerge: true }}>
+        <BetaElectronicsWorkbenchGLB position={[labX + 0.44, 0, 9.7]} rotation={[0, Math.PI / 2, 0]} scale={[1.10, 1.0, 1.0]} />
+      </group>
 
       {/* Realistic Potted Floor Plant at Front Wall End (Z = 11.8m) */}
       <group position={[labX + 0.45, 0, 11.8]}>
@@ -489,6 +495,7 @@ export function BetaLeftWall() {
           </mesh>
         ))}
       </group>
+      </StaticMergeGroup>
     </group>
   );
 }

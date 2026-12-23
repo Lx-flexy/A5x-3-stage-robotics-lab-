@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useEffect } from 'react';
 import * as THREE from 'three';
 import { AlphaBetaPrinterGLB } from '../../objects/AlphaBetaPrinterGLB';
 import { InstancedFilamentSpoolsGLB } from '../../objects/FilamentSpoolsGLB';
+import { StaticMergeGroup } from '../../objects/StaticMergeGroup';
 import {
   getBetaLogoTexture,
   getBeta3DPrintingChamferSignTexture,
@@ -183,6 +184,7 @@ export function Beta3DPrintingZone() {
 
   return (
     <group name="beta-3d-printing-zone-revision10">
+      <StaticMergeGroup name="beta-3d-printing-static">
       {/* ================================================================
           1. NAVY FLUTED BACKWALL (Full Floor to Ceiling across Zone)
          ================================================================ */}
@@ -450,11 +452,13 @@ export function Beta3DPrintingZone() {
         {/* ==============================================================
             METALLIC GLB 3D PRINTER (Centered on Bench at Z = 0)
            ============================================================== */}
-        <AlphaBetaPrinterGLB
-          position={[0.02, 0.905, -0.05]}
-          rotation={[0, Math.PI, 0]}
-          targetHeight={0.48}
-        />
+        <group userData={{ noMerge: true }}>
+          <AlphaBetaPrinterGLB
+            position={[0.02, 0.905, -0.05]}
+            rotation={[0, Math.PI, 0]}
+            targetHeight={0.48}
+          />
+        </group>
 
         {/* BENCHTOP PROPS: Cutting Mat, Parts Organizer, Tools, Glue/IPA Bottles */}
         {/* Blue Self-Healing Cutting Mat */}
@@ -758,6 +762,7 @@ export function Beta3DPrintingZone() {
         </group>
       ))}
 
+      </StaticMergeGroup>
       {/* ================================================================
           6. INSTANCED GLB SPOOL RENDERERS (30 Real Windowed Spools)
          ================================================================ */}

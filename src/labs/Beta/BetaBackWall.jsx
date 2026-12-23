@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { ErgonomicChair } from '../../objects/ErgonomicChair';
+import { StaticMergeGroup } from '../../objects/StaticMergeGroup';
 import {
   getBetaLogoTexture,
   getBetaFeaturePanelTexture,
@@ -55,6 +56,7 @@ export function BetaBackWall() {
 
   return (
     <group name="beta-back-wall">
+      <StaticMergeGroup name="beta-back-wall-static">
       {/* 1. Full-Width Navy Vertical-Fluted Panel Wall */}
       <mesh position={[labOffsetX + 8.0, 1.8, 0.12]} receiveShadow>
         <planeGeometry args={[16.0, 3.6]} />
@@ -169,7 +171,9 @@ export function BetaBackWall() {
         </group>
 
         {/* Unified Ergonomic Black Mesh Chair */}
-        <ErgonomicChair position={[0, 0, -0.6]} rotation={[0, Math.PI, 0]} />
+        <group userData={{ noMerge: true }}>
+          <ErgonomicChair position={[0, 0, -0.6]} rotation={[0, Math.PI, 0]} />
+        </group>
 
         {/* Pen holder */}
         <mesh position={[-0.6, 0.78, 0.1]} castShadow>
@@ -389,6 +393,7 @@ export function BetaBackWall() {
           ))}
         </group>
       </group>
+      </StaticMergeGroup>
     </group>
   );
 }
