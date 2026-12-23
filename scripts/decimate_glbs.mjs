@@ -10,7 +10,19 @@ function decimatePrimitive(posArr, uvArr, normArr, idxArr, cellSize, uvScale = 1
   if (!posArr) return null;
   const vertCount = posArr.length / 3;
   const triCount = idxArr ? idxArr.length / 3 : vertCount / 3;
-  if (triCount <= 800) return null; // Keep small/detailed parts intact
+  if (triCount <= 250) return null; // Keep small/detailed parts intact
+
+  // Compute bounding box so cellSize is proportional to primitive dimensions
+  let minX = Infinity, minY = Infinity, minZ = Infinity;
+  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  for (let v = 0; v < vertCount; v++) {
+    const x = posArr[v * 3], y = posArr[v * 3 + 1], z = posArr[v * 3 + 2];
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+  }
+  const maxDim = Math.max(maxX - minX, maxY - minY, maxZ - minZ, 0.001);
+  const actualCell = cellSize * maxDim;
 
   const cellMap = new Map();
   const vertToNew = new Int32Array(vertCount);
@@ -18,7 +30,7 @@ function decimatePrimitive(posArr, uvArr, normArr, idxArr, cellSize, uvScale = 1
   const newUv = uvArr ? [] : null;
   const newNorm = normArr ? [] : null;
 
-  const invCell = 1 / cellSize;
+  const invCell = 1 / actualCell;
 
   for (let v = 0; v < vertCount; v++) {
     const x = posArr[v * 3];
@@ -61,42 +73,90 @@ function decimatePrimitive(posArr, uvArr, normArr, idxArr, cellSize, uvScale = 1
     return null; // Not enough reduction, keep original
   }
 
+  // Recompute smooth vertex normals from the new triangles so curved surfaces stay smooth
+  let finalNorm = null;
+  if (normArr) {
+    finalNorm = new Float32Array(newPos.length);
+    for (let t = 0; t < newIdx.length; t += 3) {
+      const ia = newIdx[t] * 3;
+      const ib = newIdx[t + 1] * 3;
+      const ic = newIdx[t + 2] * 3;
+      const ux = newPos[ib] - newPos[ia];
+      const uy = newPos[ib + 1] - newPos[ia + 1];
+      const uz = newPos[ib + 2] - newPos[ia + 2];
+      const vx = newPos[ic] - newPos[ia];
+      const vy = newPos[ic + 1] - newPos[ia + 1];
+      const vz = newPos[ic + 2] - newPos[ia + 2];
+      const nx = uy * vz - uz * vy;
+      const ny = uz * vx - ux * vz;
+      const nz = ux * vy - uy * vx;
+      finalNorm[ia] += nx; finalNorm[ia + 1] += ny; finalNorm[ia + 2] += nz;
+      finalNorm[ib] += nx; finalNorm[ib + 1] += ny; finalNorm[ib + 2] += nz;
+      finalNorm[ic] += nx; finalNorm[ic + 1] += ny; finalNorm[ic + 2] += nz;
+    }
+    for (let v = 0; v < finalNorm.length; v += 3) {
+      const len = Math.hypot(finalNorm[v], finalNorm[v + 1], finalNorm[v + 2]) || 1;
+      finalNorm[v] /= len;
+      finalNorm[v + 1] /= len;
+      finalNorm[v + 2] /= len;
+    }
+  }
+
   return {
     pos: new Float32Array(newPos),
     uv: newUv ? new Float32Array(newUv) : null,
-    norm: newNorm ? new Float32Array(newNorm) : null,
+    norm: finalNorm,
     idx: new Uint32Array(newIdx),
     origTris: triCount,
     newTris: newIdx.length / 3,
   };
 }
 
-function readAccessorArray(gltf, binBuf, accIdx) {
+function readAccessorArray(gltf, binBuf, accIdx, asIndices = false) {
   if (accIdx == null) return null;
   const acc = gltf.accessors[accIdx];
   const bv = gltf.bufferViews[acc.bufferView];
-  const offset = (bv.byteOffset || 0) + (acc.byteOffset || 0);
+  const baseOffset = binBuf.byteOffset + (bv.byteOffset || 0) + (acc.byteOffset || 0);
   const compCount =
     acc.type === 'VEC3' ? 3 : acc.type === 'VEC2' ? 2 : acc.type === 'SCALAR' ? 1 : 4;
-  const total = acc.count * compCount;
+  const compSize =
+    acc.componentType === 5126 || acc.componentType === 5125 ? 4 :
+    acc.componentType === 5123 || acc.componentType === 5122 ? 2 : 1;
+  const stride = bv.byteStride || (compCount * compSize);
 
-  if (acc.componentType === 5126) {
-    // FLOAT
-    return new Float32Array(binBuf.buffer, binBuf.byteOffset + offset, total);
+  const dv = new DataView(binBuf.buffer, baseOffset, Math.max(0, binBuf.byteLength - (baseOffset - binBuf.byteOffset)));
+  const out = asIndices ? new Uint32Array(acc.count * compCount) : new Float32Array(acc.count * compCount);
+
+  for (let i = 0; i < acc.count; i++) {
+    const rowOff = i * stride;
+    for (let c = 0; c < compCount; c++) {
+      const off = rowOff + c * compSize;
+      let val = 0;
+      switch (acc.componentType) {
+        case 5126: val = dv.getFloat32(off, true); break;
+        case 5125: val = dv.getUint32(off, true); break;
+        case 5123:
+          val = dv.getUint16(off, true);
+          if (acc.normalized) val /= 65535;
+          break;
+        case 5122:
+          val = dv.getInt16(off, true);
+          if (acc.normalized) val = Math.max(val / 32767, -1);
+          break;
+        case 5121:
+          val = dv.getUint8(off);
+          if (acc.normalized) val /= 255;
+          break;
+        case 5120:
+          val = dv.getInt8(off);
+          if (acc.normalized) val = Math.max(val / 127, -1);
+          break;
+        default: break;
+      }
+      out[i * compCount + c] = val;
+    }
   }
-  if (acc.componentType === 5125) {
-    // UNSIGNED_INT
-    return new Uint32Array(binBuf.buffer, binBuf.byteOffset + offset, total);
-  }
-  if (acc.componentType === 5123) {
-    // UNSIGNED_SHORT
-    return new Uint16Array(binBuf.buffer, binBuf.byteOffset + offset, total);
-  }
-  if (acc.componentType === 5121) {
-    // UNSIGNED_BYTE
-    return new Uint8Array(binBuf.buffer, binBuf.byteOffset + offset, total);
-  }
-  return null;
+  return out;
 }
 
 function decimateGLB(filePath, cellSize, uvScale = 12) {
@@ -186,7 +246,7 @@ function decimateGLB(filePath, cellSize, uvScale = 12) {
       const posArr = readAccessorArray(gltf, binBuf, prim.attributes?.POSITION);
       const uvArr = readAccessorArray(gltf, binBuf, prim.attributes?.TEXCOORD_0);
       const normArr = readAccessorArray(gltf, binBuf, prim.attributes?.NORMAL);
-      const idxArr = readAccessorArray(gltf, binBuf, prim.indices);
+      const idxArr = readAccessorArray(gltf, binBuf, prim.indices, true);
       if (!posArr) continue;
 
       const tris = idxArr ? idxArr.length / 3 : posArr.length / 9;
@@ -220,9 +280,9 @@ function decimateGLB(filePath, cellSize, uvScale = 12) {
           prim.attributes.NORMAL = pushTypedAccessor(new Float32Array(normArr), 'VEC3', 5126, 34962, false);
         }
         if (idxArr) {
-          const isU32 = idxArr instanceof Uint32Array;
-          const idxCopy = isU32 ? new Uint32Array(idxArr) : new Uint16Array(idxArr);
-          prim.indices = pushTypedAccessor(idxCopy, 'SCALAR', isU32 ? 5125 : 5123, 34963, false);
+          const useU16 = posCopy.length / 3 < 65535;
+          const idxCopy = useU16 ? new Uint16Array(idxArr) : new Uint32Array(idxArr);
+          prim.indices = pushTypedAccessor(idxCopy, 'SCALAR', useU16 ? 5123 : 5125, 34963, false);
         }
       }
     }
@@ -231,6 +291,14 @@ function decimateGLB(filePath, cellSize, uvScale = 12) {
   gltf.bufferViews = newBufferViews;
   gltf.accessors = newAccessors;
   gltf.buffers = [{ byteLength: byteOffset }];
+  if (gltf.extensionsUsed) {
+    gltf.extensionsUsed = gltf.extensionsUsed.filter((e) => e !== 'KHR_mesh_quantization');
+    if (gltf.extensionsUsed.length === 0) delete gltf.extensionsUsed;
+  }
+  if (gltf.extensionsRequired) {
+    gltf.extensionsRequired = gltf.extensionsRequired.filter((e) => e !== 'KHR_mesh_quantization');
+    if (gltf.extensionsRequired.length === 0) delete gltf.extensionsRequired;
+  }
 
   const jsonStr = JSON.stringify(gltf);
   const jsonBuf = Buffer.from(jsonStr, 'utf8');
@@ -261,14 +329,9 @@ function decimateGLB(filePath, cellSize, uvScale = 12) {
 }
 
 const targets = [
-  ['public/models/office_chair.glb', 0.022, 8],
-  ['public/models/filament_spool.glb', 0.008, 12],
-  ['public/models/plant_pot_textured.glb', 0.032, 6],
-  ['public/models/printer_compressed.glb', 0.012, 12],
-  ['public/models/tool_workbench.glb', 0.012, 12],
-  ['public/models/storage_rack.glb', 0.014, 12],
-  ['public/models/electronics_workbench.glb', 0.012, 12],
-  ['public/models/enclosed_3d_printer.glb', 0.012, 12],
+  ['public/models/office_chair.glb', 0.065, 2],
+  ['public/models/plant_pot_textured.glb', 0.060, 2],
+  ['public/models/tree_4k.glb', 0.035, 2],
 ];
 
 for (const [rel, cell, uvScale] of targets) {

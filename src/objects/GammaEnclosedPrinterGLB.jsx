@@ -212,10 +212,10 @@ function GammaEnclosedPrinterInner({
 
   return (
     <group position={position} rotation={rotation} scale={scale} name="gamma-enclosed-printer-glb">
-      {geos.chassisGeo && <mesh geometry={geos.chassisGeo} material={mats.brushedMetalMat} castShadow receiveShadow />}
-      {geos.anodizedGeo && <mesh geometry={geos.anodizedGeo} material={mats.anodizedMat} castShadow receiveShadow />}
+      {geos.chassisGeo && <mesh geometry={geos.chassisGeo} material={mats.brushedMetalMat} receiveShadow />}
+      {geos.anodizedGeo && <mesh geometry={geos.anodizedGeo} material={mats.anodizedMat} receiveShadow />}
       {geos.chromeGeo && <mesh geometry={geos.chromeGeo} material={mats.chromeMat} />}
-      {geos.filamentGeo && <mesh geometry={geos.filamentGeo} material={mats.filamentMat} castShadow />}
+      {geos.filamentGeo && <mesh geometry={geos.filamentGeo} material={mats.filamentMat} />}
       {geos.glowGeo && <mesh geometry={geos.glowGeo} material={mats.glowAccentMat} />}
       {geos.glassGeo && <mesh geometry={geos.glassGeo} material={mats.glassMat} renderOrder={4} />}
     </group>

@@ -190,7 +190,6 @@ function AlphaBetaPrinterInner({
             key={p.key}
             geometry={p.geometry}
             material={p.material}
-            castShadow
             receiveShadow
           />
         ))}
