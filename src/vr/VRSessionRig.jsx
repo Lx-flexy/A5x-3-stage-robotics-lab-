@@ -247,15 +247,40 @@ export function VRSessionRig() {
         return;
       }
 
-      // 4e. Check Chairs (grab to move)
+      // 4e. Check Chairs: Trigger / Hand Pinch sits in chair (or stands up if already seated)
       const hitChair = chairRegistry.pickChair(rayOrigin, rayDir, 4.0);
-      if (hitChair && store.seatedChairId !== hitChair) {
-        chairRegistry.heldId = hitChair;
-        store.setChairUIState(hitChair, hitChair, chairRegistry.movedIds.size);
+      if (hitChair) {
+        const c = chairRegistry.chairs.get(hitChair);
+        if (c && xrRigRef.current) {
+          if (store.seatedChairId === hitChair) {
+            store.setSeatedChairId(null);
+            if (preSitRigPosRef.current) {
+              xrRigRef.current.position.set(preSitRigPosRef.current[0], 0, preSitRigPosRef.current[1]);
+              preSitRigPosRef.current = null;
+            }
+          } else {
+            if (!preSitRigPosRef.current) {
+              preSitRigPosRef.current = [xrRigRef.current.position.x, xrRigRef.current.position.z];
+            }
+            camera.getWorldPosition(tmpPos);
+            const offX = tmpPos.x - xrRigRef.current.position.x;
+            const offZ = tmpPos.z - xrRigRef.current.position.z;
+            xrRigRef.current.position.set(c.x - offX, -0.38, c.z - offZ);
+            store.setSeatedChairId(c.id);
+          }
+        }
+        return;
+      }
+      if (store.seatedChairId && xrRigRef.current) {
+        store.setSeatedChairId(null);
+        if (preSitRigPosRef.current) {
+          xrRigRef.current.position.set(preSitRigPosRef.current[0], 0, preSitRigPosRef.current[1]);
+          preSitRigPosRef.current = null;
+        }
       }
     };
 
-    const handleSqueeze = () => {
+    const handleSqueeze = (e) => {
       const store = useStore.getState();
       if (store.seatedChairId) {
         store.setSeatedChairId(null);
@@ -263,14 +288,17 @@ export function VRSessionRig() {
           xrRigRef.current.position.set(preSitRigPosRef.current[0], 0, preSitRigPosRef.current[1]);
           preSitRigPosRef.current = null;
         }
+        return;
       }
       if (toolRegistry.heldId) {
         toolRegistry.setHeld(null);
         store.setToolUIState(null, null, '', '', '');
+        return;
       }
       if (chairRegistry.heldId) {
         chairRegistry.heldId = null;
         store.setChairUIState(null, null, chairRegistry.movedIds.size);
+        return;
       }
       if (laptopRegistry.heldId) {
         const l = laptopRegistry.laptops.get(laptopRegistry.heldId);
@@ -281,6 +309,19 @@ export function VRSessionRig() {
         }
         laptopRegistry.heldId = null;
         store.setLaptopUIState(null, null, true, false);
+        return;
+      }
+      // Grip while pointing at a chair grabs it for moving
+      const ctrl = e?.target;
+      if (ctrl) {
+        tempMatrix.identity().extractRotation(ctrl.matrixWorld);
+        rayOrigin.setFromMatrixPosition(ctrl.matrixWorld);
+        rayDir.set(0, 0, -1).applyMatrix4(tempMatrix);
+        const hitChair = chairRegistry.pickChair(rayOrigin, rayDir, 4.0);
+        if (hitChair) {
+          chairRegistry.heldId = hitChair;
+          store.setChairUIState(hitChair, hitChair, chairRegistry.movedIds.size);
+        }
       }
     };
 
@@ -425,7 +466,10 @@ export function VRSessionRig() {
               const c = chairRegistry.chairs.get(hitChair);
               if (c) {
                 preSitRigPosRef.current = [rig.position.x, rig.position.z];
-                rig.position.set(c.x, -0.45, c.z);
+                camera.getWorldPosition(tmpPos);
+                const offX = tmpPos.x - rig.position.x;
+                const offZ = tmpPos.z - rig.position.z;
+                rig.position.set(c.x - offX, -0.38, c.z - offZ);
                 store.setSeatedChairId(c.id);
               }
             }
