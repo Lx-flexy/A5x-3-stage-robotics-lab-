@@ -81,8 +81,8 @@ export function GammaBackWall() {
       {/* ================================================================
           1. WALL FINISH & LIGHTING WASH (Floor-to-Ceiling 3.6m, 16m Wide)
          ================================================================ */}
-      {/* Base Full Back Wall: Navy #0B2A5B with subtle vertical fluting (In front of Architecture wall Z=0.10) */}
-      <mesh position={[cx, 1.8, 0.12]} receiveShadow>
+      {/* Base Full Back Wall: Navy #0B2A5B with subtle vertical fluting (In front of Architecture wall) */}
+      <mesh position={[cx, 1.8, 0.145]} receiveShadow>
         <planeGeometry args={[16.0, 3.6]} />
         <meshStandardMaterial
           color="#0B2A5B"
@@ -93,13 +93,13 @@ export function GammaBackWall() {
       </mesh>
 
       {/* Center Feature Section behind Display: Slightly lighter/brighter navy #0E336D */}
-      <mesh position={[cx, 1.8, 0.125]} receiveShadow>
+      <mesh position={[cx, 1.8, 0.165]} receiveShadow>
         <planeGeometry args={[7.2, 3.6]} />
         <meshStandardMaterial color="#0E336D" roughness={0.35} metalness={0.15} />
       </mesh>
 
       {/* Top Wall-Wash: Soft blue-white glow plane under the cove */}
-      <mesh position={[cx, 3.42, 0.13]}>
+      <mesh position={[cx, 3.42, 0.175]}>
         <planeGeometry args={[15.6, 0.35]} />
         <meshStandardMaterial
           color="#93C5FD"
@@ -110,27 +110,27 @@ export function GammaBackWall() {
         />
       </mesh>
       {/* Continuous White LED Cove Ribbon at Ceiling Junction */}
-      <mesh position={[cx, 3.56, 0.135]}>
+      <mesh position={[cx, 3.56, 0.185]}>
         <boxGeometry args={[16.0, 0.025, 0.02]} />
         <meshStandardMaterial color="#FFFFFF" emissive="#FFFFFF" emissiveIntensity={3.5} />
       </mesh>
 
       {/* Corner Wall Pilasters & Black Glass Mullions (City-Night Gradient) */}
       {/* Left Corner Column (X = 32.4) */}
-      <mesh position={[labX + 0.45, 1.8, 0.135]} receiveShadow>
+      <mesh position={[labX + 0.45, 1.8, 0.17]} receiveShadow>
         <boxGeometry args={[0.9, 3.6, 0.05]} />
         <meshStandardMaterial color="#CBD5E1" roughness={0.4} />
       </mesh>
-      <mesh position={[labX + 0.95, 1.8, 0.14]}>
+      <mesh position={[labX + 0.95, 1.8, 0.18]}>
         <boxGeometry args={[0.08, 3.6, 0.06]} />
         <primitive object={blackSteelMaterial} />
       </mesh>
       {/* Right Corner Column (X = 47.6) */}
-      <mesh position={[labX + 15.55, 1.8, 0.135]} receiveShadow>
+      <mesh position={[labX + 15.55, 1.8, 0.17]} receiveShadow>
         <boxGeometry args={[0.9, 3.6, 0.05]} />
         <meshStandardMaterial color="#CBD5E1" roughness={0.4} />
       </mesh>
-      <mesh position={[labX + 15.05, 1.8, 0.14]}>
+      <mesh position={[labX + 15.05, 1.8, 0.18]}>
         <boxGeometry args={[0.08, 3.6, 0.06]} />
         <primitive object={blackSteelMaterial} />
       </mesh>
@@ -140,7 +140,7 @@ export function GammaBackWall() {
           Left: "A5X INDUSTRIES" (white, raised) | Right: "LAB GAMMA" (blue)
           "Advanced Innovation Lab" (white)
          ================================================================ */}
-      <group position={[cx, 3.04, 0.165]}>
+      <group position={[cx, 3.04, 0.19]}>
         <mesh>
           <planeGeometry args={[4.4, 0.52]} />
           <meshBasicMaterial map={headerTexture} transparent toneMapped={false} />
@@ -152,7 +152,7 @@ export function GammaBackWall() {
           Flat-Top Hexagonal Blue Frame (~5.2m wide x 2.5m high)
           Interactive Display 3.2 x 1.8m (Bottom edge at 1.0m)
          ================================================================ */}
-      <group position={[cx, 1.90, 0.15]}>
+      <group position={[cx, 1.90, 0.21]}>
         {/* Soft Blue Glow Plane behind Hex Frame */}
         <mesh position={[0, 0, 0.005]}>
           <planeGeometry args={[4.8, 2.3]} />
