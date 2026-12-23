@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { ErgonomicChair } from '../../objects/ErgonomicChair';
+import { StaticMergeGroup } from '../../objects/StaticMergeGroup';
 import {
   getGammaInteractiveDisplayTexture,
   getGammaWhiteboardStandTexture,
@@ -76,6 +77,7 @@ export function GammaBackWall() {
 
   return (
     <group name="gamma-back-wall-teaching-rev14">
+      <StaticMergeGroup name="gamma-back-wall-static">
       {/* ================================================================
           1. WALL FINISH & LIGHTING WASH (Floor-to-Ceiling 3.6m, 16m Wide)
          ================================================================ */}
@@ -347,7 +349,9 @@ export function GammaBackWall() {
         </group>
 
         {/* Teacher Chair Tucked at Left End Knee Space (X = -3.6, Z = 0.2) */}
-        <ErgonomicChair position={[-3.6, 0, 0.15]} rotation={[0, 0, 0]} />
+        <group userData={{ noMerge: true }}>
+          <ErgonomicChair position={[-3.6, 0, 0.15]} rotation={[0, 0, 0]} />
+        </group>
       </group>
 
       {/* ================================================================
@@ -673,6 +677,7 @@ export function GammaBackWall() {
           <meshStandardMaterial color="#16A34A" roughness={0.6} />
         </mesh>
       </group>
+      </StaticMergeGroup>
     </group>
   );
 }

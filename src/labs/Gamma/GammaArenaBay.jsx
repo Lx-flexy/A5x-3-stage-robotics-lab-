@@ -1,6 +1,7 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
+import { StaticMergeGroup } from '../../objects/StaticMergeGroup';
 import { useStore } from '../../store/useStore';
 import {
   getRoboticsHexBannerTexture,
@@ -170,6 +171,7 @@ export function GammaArenaBay() {
 
   return (
     <group name="gamma-arena-bay" position={[48, 0, 0]}>
+      <StaticMergeGroup name="gamma-arena-bay-static">
       {/* =========================================================================
           1. BACK WALL (Z = 0, Local X in [0, 12]): Navy Wall, Header, Hex LED Banner
          ========================================================================= */}
@@ -451,7 +453,7 @@ export function GammaArenaBay() {
       </group>
 
       {/* Animated Soccer Ball on the Pitch */}
-      <mesh ref={soccerBallRef} position={[6.7, 0.44, 2.9]} castShadow>
+      <mesh ref={soccerBallRef} userData={{ noMerge: true }} position={[6.7, 0.44, 2.9]} castShadow>
         <sphereGeometry args={[0.08, 16, 16]} />
         <meshStandardMaterial color="#FFFFFF" roughness={0.3} metalness={0.1} />
       </mesh>
@@ -460,6 +462,7 @@ export function GammaArenaBay() {
       {[0, 1].map((idx) => (
         <group
           key={`soccer-bot-${idx}`}
+          userData={{ noMerge: true }}
           ref={(el) => (soccerBotsRef.current[idx] = el)}
           position={[idx === 0 ? 6.2 : 9.8, 0.36, 2.9]}
         >
@@ -558,6 +561,7 @@ export function GammaArenaBay() {
       {[0, 1, 2].map((i) => (
         <group
           key={`race-car-${i}`}
+          userData={{ noMerge: true }}
           ref={(el) => (raceCarsRef.current[i] = el)}
           position={[3.9, 0.36, 8.2]}
         >
@@ -641,6 +645,7 @@ export function GammaArenaBay() {
       {[0, 1].map((idx) => (
         <group
           key={`line-bot-${idx}`}
+          userData={{ noMerge: true }}
           ref={(el) => (lineBotsRef.current[idx] = el)}
           position={[9.0, 0.29, 8.2]}
         >
@@ -775,6 +780,7 @@ export function GammaArenaBay() {
           <meshStandardMaterial color="#16A34A" roughness={0.7} />
         </mesh>
       </group>
+      </StaticMergeGroup>
     </group>
   );
 }
