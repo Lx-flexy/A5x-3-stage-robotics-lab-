@@ -488,10 +488,13 @@ export function VRSessionRig() {
       snapCooldownRef.current = 0.28;
     }
 
-    // Guided Automated Tour override in VR mode
+    // Guided Automated Tour override in VR mode (moves rig & turns smoothly toward each station)
     if (store.isTourActive && store.tourRigPos) {
       rig.position.x = store.tourRigPos[0];
       rig.position.z = store.tourRigPos[1];
+      const targetYaw = store.tourRigYaw || 0;
+      const diff = Math.atan2(Math.sin(targetYaw - rig.rotation.y), Math.cos(targetYaw - rig.rotation.y));
+      rig.rotation.y += diff * (1 - Math.exp(-4.0 * dt));
     }
 
     // Maintain proper VR eye height regardless of 'local' vs 'local-floor' or seated posture

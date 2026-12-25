@@ -168,13 +168,15 @@ export const useStore = create((set, get) => ({
   isTourActive: false,
   tourCaption: '',
   tourRigPos: null,
+  tourRigYaw: 0,
   startTour: () => set({ isTourActive: true, viewMode: 'firstPerson', seatedChairId: null, vrMenuOpen: false }),
-  stopTour: () => set({ isTourActive: false, tourCaption: '', tourRigPos: null }),
+  stopTour: () => set({ isTourActive: false, tourCaption: '', tourRigPos: null, tourRigYaw: 0 }),
   setTourCaption: (tourCaption) => set((state) => (state.tourCaption === tourCaption ? state : { tourCaption })),
-  setTourRigPos: (x, z) => {
+  setTourRigPos: (x, z, yaw = 0) => {
     const s = get();
     if (!s.tourRigPos) s.tourRigPos = [x, z];
     else { s.tourRigPos[0] = x; s.tourRigPos[1] = z; }
+    s.tourRigYaw = yaw;
   },
 
   // Reset player to spawn

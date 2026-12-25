@@ -162,9 +162,11 @@ export function ToolHandController() {
           const drawPush = isDrawingRef.current ? -0.05 : 0;
 
           tmpPos.set(handOffset.x + bobX, handOffset.y + bobY, handOffset.z + drawPush);
-          tmpPos.applyQuaternion(camera.quaternion).add(camera.position);
+          camera.getWorldQuaternion(tmpQuat);
+          camera.getWorldPosition(localPalm);
+          tmpPos.applyQuaternion(tmpQuat).add(localPalm);
           handGroupRef.current.position.copy(tmpPos);
-          handGroupRef.current.quaternion.copy(camera.quaternion);
+          handGroupRef.current.quaternion.copy(tmpQuat);
           handGroupRef.current.rotateY(-0.35);
           handGroupRef.current.rotateX(0.12);
         }

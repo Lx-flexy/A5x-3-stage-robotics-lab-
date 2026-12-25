@@ -15,40 +15,40 @@ import { laptopRegistry } from '../objects/laptopRegistry';
  */
 const TOUR_STEPS = [
   // Entrance -> Alpha
-  { pos: [8.0, 1.65, 14.2], look: [8.0, 1.55, 6.0], dwell: 1.2, caption: 'A5X Campus · Main Entrance Plaza' },
-  { pos: [8.0, 1.65, 9.6], look: [8.0, 1.45, 2.0], dwell: 1.5, caption: 'Lab Alpha · Foundation Lab Overview' },
-  { pos: [5.2, 1.65, 8.2], look: [4.2, 1.0, 6.0], dwell: 1.4, caption: 'Lab Alpha · Student Tables & Seating' },
+  { pos: [8.0, 1.65, 14.2], look: [8.0, 1.55, 6.0], dwell: 4.0, caption: 'A5X Campus · Main Entrance Plaza' },
+  { pos: [8.0, 1.65, 9.6], look: [8.0, 1.45, 2.0], dwell: 4.0, caption: 'Lab Alpha · Foundation Lab Overview' },
+  { pos: [5.2, 1.65, 8.2], look: [4.2, 1.0, 6.0], dwell: 4.0, caption: 'Lab Alpha · Student Tables & Seating' },
 
-  // Alpha Pegboard: pick up 2 items and hold
-  { pos: [2.2, 1.55, 4.2], look: [0.45, 1.35, 4.2], dwell: 4.5, action: 'pickup-tool-1', caption: 'Lab Alpha · Inspecting Pegboard Tool 1' },
-  { pos: [2.2, 1.55, 4.2], look: [0.45, 1.35, 4.2], dwell: 4.5, action: 'pickup-tool-2', caption: 'Lab Alpha · Inspecting Pegboard Tool 2' },
+  // Alpha Pegboard: pick up 2 items and hold for 5s each
+  { pos: [2.2, 1.55, 4.2], look: [0.45, 1.35, 4.2], dwell: 5.0, action: 'pickup-tool-1', caption: 'Lab Alpha · Inspecting Pegboard Tool 1 (5s)' },
+  { pos: [2.2, 1.55, 4.2], look: [0.45, 1.35, 4.2], dwell: 5.0, action: 'pickup-tool-2', caption: 'Lab Alpha · Inspecting Pegboard Tool 2 (5s)' },
 
   // Alpha Drawers
-  { pos: [2.1, 1.50, 9.7], look: [0.45, 0.90, 9.7], dwell: 1.8, action: 'toggle-drawer-alpha', caption: 'Lab Alpha · Component Storage Drawers' },
+  { pos: [2.1, 1.50, 9.7], look: [0.45, 0.90, 9.7], dwell: 4.0, action: 'toggle-drawer-alpha', caption: 'Lab Alpha · Component Storage Drawers' },
 
   // Alpha MacBook Pro & Teaching Desk
-  { pos: [8.0, 1.55, 3.2], look: [8.0, 0.95, 1.5], dwell: 2.0, action: 'toggle-laptop', caption: 'Lab Alpha · MacBook Pro Workstation' },
+  { pos: [8.0, 1.55, 3.2], look: [8.0, 0.95, 1.5], dwell: 4.0, action: 'toggle-laptop', caption: 'Lab Alpha · MacBook Pro Workstation' },
 
   // Alpha 3D Printer & Coding Wall
-  { pos: [13.5, 1.60, 2.6], look: [15.4, 1.15, 2.4], dwell: 1.4, caption: 'Lab Alpha · 3D Printing & Coding Stations' },
+  { pos: [13.5, 1.60, 2.6], look: [15.4, 1.15, 2.4], dwell: 4.0, caption: 'Lab Alpha · 3D Printing & Coding Stations' },
 
   // Alpha -> Beta Door
   { pos: [14.5, 1.65, 6.0], look: [20.0, 1.50, 6.0], dwell: 0.4, caption: 'Entering Lab Beta · Development Lab' },
-  { pos: [24.0, 1.65, 8.6], look: [24.0, 1.10, 5.5], dwell: 1.5, caption: 'Lab Beta · Student Tables & Collaboration' },
-  { pos: [18.5, 1.55, 9.5], look: [16.4, 1.05, 9.7], dwell: 1.8, action: 'toggle-drawer-beta', caption: 'Lab Beta · Soldering & Electronics Workbench' },
-  { pos: [24.0, 1.65, 3.6], look: [24.0, 1.55, 0.2], dwell: 1.4, caption: 'Lab Beta · Interactive Teaching Wall' },
-  { pos: [29.6, 1.60, 2.4], look: [31.7, 1.25, 2.3], dwell: 1.5, caption: 'Lab Beta · 3D Printing & Filament Rack' },
+  { pos: [24.0, 1.65, 8.6], look: [24.0, 1.10, 5.5], dwell: 4.0, caption: 'Lab Beta · Student Tables & Collaboration' },
+  { pos: [18.5, 1.55, 9.5], look: [16.4, 1.05, 9.7], dwell: 4.0, action: 'toggle-drawer-beta', caption: 'Lab Beta · Soldering & Electronics Workbench' },
+  { pos: [24.0, 1.65, 3.6], look: [24.0, 1.55, 0.2], dwell: 4.0, caption: 'Lab Beta · Interactive Teaching Wall' },
+  { pos: [29.6, 1.60, 2.4], look: [31.7, 1.25, 2.3], dwell: 4.0, caption: 'Lab Beta · 3D Printing & Filament Rack' },
 
   // Beta -> Gamma Door
   { pos: [30.5, 1.65, 6.0], look: [36.0, 1.50, 6.0], dwell: 0.4, caption: 'Entering Lab Gamma · Advanced Innovation Lab' },
-  { pos: [40.0, 1.65, 8.6], look: [40.0, 1.10, 5.5], dwell: 1.4, caption: 'Lab Gamma · Student Tables & Seating' },
-  { pos: [40.0, 1.65, 4.4], look: [40.0, 1.75, 0.2], dwell: 1.6, caption: 'Lab Gamma · Hex Display & Teaching Wall' },
-  { pos: [45.2, 1.60, 3.2], look: [47.4, 1.20, 2.0], dwell: 1.5, caption: 'Lab Gamma · Design & Enclosed 3D Printing' },
-  { pos: [45.0, 1.60, 8.6], look: [47.4, 1.25, 10.0], dwell: 1.5, caption: 'Lab Gamma · AR / VR Immersive Zone' },
+  { pos: [40.0, 1.65, 8.6], look: [40.0, 1.10, 5.5], dwell: 4.0, caption: 'Lab Gamma · Student Tables & Seating' },
+  { pos: [40.0, 1.65, 4.4], look: [40.0, 1.75, 0.2], dwell: 4.0, caption: 'Lab Gamma · Hex Display & Teaching Wall' },
+  { pos: [45.2, 1.60, 3.2], look: [47.4, 1.20, 2.0], dwell: 4.0, caption: 'Lab Gamma · Design & Enclosed 3D Printing' },
+  { pos: [45.0, 1.60, 8.6], look: [47.4, 1.25, 10.0], dwell: 4.0, caption: 'Lab Gamma · AR / VR Immersive Zone' },
 
   // Gamma -> Robotics Arena
   { pos: [46.8, 1.65, 6.0], look: [54.0, 1.30, 6.0], dwell: 0.4, caption: 'Entering Robotics Testing Arena' },
-  { pos: [52.8, 1.75, 6.0], look: [54.2, 0.70, 5.5], dwell: 2.5, caption: 'Robotics Arena · Robo Soccer, Race & Line Follower' },
+  { pos: [52.8, 1.75, 6.0], look: [54.2, 0.70, 5.5], dwell: 4.5, caption: 'Robotics Arena · Robo Soccer, Race & Line Follower' },
 ];
 
 function getLabForX(x, z) {
@@ -139,8 +139,9 @@ export function TourController() {
     curLook.y = THREE.MathUtils.damp(curLook.y, targetLook.y, 4.5, dt);
     curLook.z = THREE.MathUtils.damp(curLook.z, targetLook.z, 4.5, dt);
 
+    const vrYaw = Math.atan2(-(curLook.x - curPos.x), -(curLook.z - curPos.z));
     if (store.isVRMode) {
-      store.setTourRigPos(curPos.x, curPos.z);
+      store.setTourRigPos(curPos.x, curPos.z, vrYaw);
     } else {
       camera.position.copy(curPos);
       lookMat.lookAt(curPos, curLook, upVec);
