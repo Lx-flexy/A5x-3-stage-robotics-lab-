@@ -146,6 +146,9 @@ export function VRSessionRig() {
         store.setChairUIState(null, null, 0);
       } else if (action === 'action:clear-board') {
         whiteboardRegistry.clearAll();
+      } else if (action === 'action:toggle-tour') {
+        if (store.isTourActive) store.stopTour();
+        else store.startTour();
       } else if (action.startsWith('teleport:')) {
         const target = action.split(':')[1];
         const spot = LAB_TELEPORT_SPOTS[target];
@@ -485,10 +488,26 @@ export function VRSessionRig() {
       snapCooldownRef.current = 0.28;
     }
 
-    // Smooth locomotion when not seated
+    // Guided Automated Tour override in VR mode
+    if (store.isTourActive && store.tourRigPos) {
+      rig.position.x = store.tourRigPos[0];
+      rig.position.z = store.tourRigPos[1];
+    }
+
+    // Maintain proper VR eye height regardless of 'local' vs 'local-floor' or seated posture
+    if (store.seatedChairId) {
+      const seatedChair = chairRegistry.chairs.get(store.seatedChairId);
+      const targetSeatedEyeY = (seatedChair?.y ?? 0) + 1.12;
+      rig.position.y = targetSeatedEyeY - camera.position.y;
+    } else {
+      // If headset local Y is below 1.35m ('local' fallback y=0 or seated user), lift rig to 1.65m eye height
+      rig.position.y = camera.position.y < 1.35 ? Math.max(0, 1.65 - camera.position.y) : 0;
+    }
+
+    // Smooth locomotion when not seated or touring
     let dx = 0;
     let dz = 0;
-    if (!store.seatedChairId && (moveX !== 0 || moveZ !== 0)) {
+    if (!store.seatedChairId && !store.isTourActive && (moveX !== 0 || moveZ !== 0)) {
       camera.getWorldDirection(headDir);
       headDir.y = 0;
       if (headDir.lengthSq() > 1e-4) headDir.normalize();

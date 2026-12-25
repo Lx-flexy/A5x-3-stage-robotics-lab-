@@ -184,6 +184,7 @@ const VR_HOTSPOTS = [
 export function VRSpatialUI({ menuPos, menuYaw, hoveredAction }) {
   const vrMenuOpen = useStore((s) => s.vrMenuOpen);
   const vrEquipmentId = useStore((s) => s.vrEquipmentId);
+  const isTourActive = useStore((s) => s.isTourActive);
 
   const headerTex = useMemo(() => getHeaderTexture(), []);
   const equipItem = vrEquipmentId ? EQUIPMENT_CATALOG[vrEquipmentId] : null;
@@ -219,8 +220,8 @@ export function VRSpatialUI({ menuPos, menuYaw, hoveredAction }) {
       {vrMenuOpen && (
         <group position={menuPos} rotation={[0, menuYaw, 0]}>
           {/* Backdrop Card */}
-          <mesh position={[0, 0, -0.02]}>
-            <planeGeometry args={[1.64, 0.94]} />
+          <mesh position={[0, -0.04, -0.02]}>
+            <planeGeometry args={[1.64, 1.06]} />
             <meshBasicMaterial color="#061229" transparent opacity={0.92} />
           </mesh>
 
@@ -294,10 +295,22 @@ export function VRSpatialUI({ menuPos, menuYaw, hoveredAction }) {
             hoveredAction={hoveredAction}
           />
 
-          {/* Row 3: Hide Menu & Dedicated EXIT VR Button */}
+          {/* Row 3: Guided Automated Tour Button */}
           <SpatialButton
-            position={[-0.36, -0.26, 0.01]}
-            size={[0.62, 0.14]}
+            position={[0.0, -0.19, 0.01]}
+            size={[0.96, 0.11]}
+            label={isTourActive ? 'STOP TOUR' : 'START TOUR'}
+            sublabel={isTourActive ? 'Resume Free Walk' : 'Auto Campus Simulation'}
+            bg={isTourActive ? '#7C2D12' : '#0D3B66'}
+            border={isTourActive ? '#FB923C' : '#38BDF8'}
+            vrAction="action:toggle-tour"
+            hoveredAction={hoveredAction}
+          />
+
+          {/* Row 4: Hide Menu & Dedicated EXIT VR Button */}
+          <SpatialButton
+            position={[-0.36, -0.35, 0.01]}
+            size={[0.62, 0.13]}
             label="HIDE MENU"
             sublabel="Press B / Y to Reopen"
             bg="#1E293B"
@@ -306,8 +319,8 @@ export function VRSpatialUI({ menuPos, menuYaw, hoveredAction }) {
             hoveredAction={hoveredAction}
           />
           <SpatialButton
-            position={[0.36, -0.26, 0.01]}
-            size={[0.62, 0.14]}
+            position={[0.36, -0.35, 0.01]}
+            size={[0.62, 0.13]}
             label="EXIT VR"
             sublabel="Return to Website"
             bg="#991B1B"

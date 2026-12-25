@@ -10,6 +10,7 @@ import { ChairController } from '../controls/ChairController';
 import { ToolHandController } from '../controls/ToolHandController';
 import { DrawerController } from '../controls/DrawerController';
 import { LaptopController } from '../controls/LaptopController';
+import { TourController, TourCaptionHUD } from '../controls/TourController';
 import { MobileControls } from '../controls/MobileControls';
 import { InteractionHUD } from '../controls/Interaction';
 import { ChairHUD } from '../components/HUD/ChairHUD';
@@ -29,7 +30,9 @@ import {
   Map,
   Menu,
   Sliders,
-  DoorOpen
+  DoorOpen,
+  Play,
+  Square
 } from 'lucide-react';
 import { soundManager } from '../utils/soundEffects';
 
@@ -106,6 +109,9 @@ export default function CampusPage() {
   const activeInteraction = useStore((state) => state.activeInteraction);
   const quality = useStore((state) => state.quality);
   const isVRMode = useStore((state) => state.isVRMode);
+  const isTourActive = useStore((state) => state.isTourActive);
+  const startTour = useStore((state) => state.startTour);
+  const stopTour = useStore((state) => state.stopTour);
 
   const [activePreset, setActivePreset] = useState('firstPerson');
   const [isPointerLocked, setIsPointerLocked] = useState(false);
@@ -283,8 +289,21 @@ export default function CampusPage() {
           />
         </div>
 
-        {/* Top-Right: Dedicated ENTER VR button + Map, Settings, Menu */}
+        {/* Top-Right: Start Tour + Dedicated ENTER VR button + Map, Settings, Menu */}
         <div className="flex items-center space-x-2.5 pointer-events-auto">
+          <button
+            data-testid="start-tour-btn"
+            onClick={() => (isTourActive ? stopTour() : startTour())}
+            className={`px-3.5 py-2 rounded-full flex items-center space-x-1.5 text-xs font-semibold shadow-neu-raised-sm transition-all ${
+              isTourActive
+                ? 'bg-[#DC2626] text-white hover:bg-[#B91C1C]'
+                : 'bg-[#1677FF] text-white hover:bg-[#0958D9]'
+            }`}
+            title={isTourActive ? 'Stop Automated Campus Tour' : 'Start Automated Campus Tour'}
+          >
+            {isTourActive ? <Square className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+            <span>{isTourActive ? 'Stop Tour' : 'Start Tour'}</span>
+          </button>
           <VRStatusChip />
           <EnterVRButton />
           <NeuIconButton
@@ -313,6 +332,9 @@ export default function CampusPage() {
 
       {/* WebXR Availability / Error Notice */}
       <VRErrorBanner />
+
+      {/* Guided Simulation Tour Caption Pill */}
+      <TourCaptionHUD />
 
       {/* Door Activity Toast (Quiet & Non-Intrusive) */}
       {doorToast && (
@@ -374,6 +396,9 @@ export default function CampusPage() {
 
           {/* Interactive MacBook Pro Lid & Placement Controller */}
           <LaptopController />
+
+          {/* Automated Guided Campus Tour (PC & VR) */}
+          <TourController />
 
           {/* Meta Quest WebXR Session, Controllers, Hand Tracking & 3D Spatial UI */}
           <VRSessionRig />

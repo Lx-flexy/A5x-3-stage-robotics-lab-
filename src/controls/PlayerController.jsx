@@ -214,6 +214,12 @@ export function PlayerController({ isLocked, onLock, onUnlock }) {
   useFrame((_, delta) => {
     const storeState = useStore.getState();
     if (storeState.isVRMode) return;
+    if (storeState.isTourActive) {
+      // Keep posRef synced with tour camera so exiting tour doesn't snap back
+      posRef.current.set(camera.position.x, 1.65, camera.position.z);
+      euler.current.setFromQuaternion(camera.quaternion, 'YXZ');
+      return;
+    }
 
     if (viewMode !== 'firstPerson') {
       if (avatarRef.current) {

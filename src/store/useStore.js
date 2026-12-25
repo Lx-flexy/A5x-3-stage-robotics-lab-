@@ -164,6 +164,19 @@ export const useStore = create((set, get) => ({
       return { hoveredChairId, heldChairId, movedChairCount };
     }),
 
+  // Guided Automated Tour state (works in both PC and VR)
+  isTourActive: false,
+  tourCaption: '',
+  tourRigPos: null,
+  startTour: () => set({ isTourActive: true, viewMode: 'firstPerson', seatedChairId: null, vrMenuOpen: false }),
+  stopTour: () => set({ isTourActive: false, tourCaption: '', tourRigPos: null }),
+  setTourCaption: (tourCaption) => set((state) => (state.tourCaption === tourCaption ? state : { tourCaption })),
+  setTourRigPos: (x, z) => {
+    const s = get();
+    if (!s.tourRigPos) s.tourRigPos = [x, z];
+    else { s.tourRigPos[0] = x; s.tourRigPos[1] = z; }
+  },
+
   // Reset player to spawn
   resetPlayer: () => set((state) => ({
     playerPosition: [...CAMPUS_CONFIG.spawn.position],
